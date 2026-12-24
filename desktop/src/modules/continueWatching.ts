@@ -8,13 +8,13 @@ import { getLastWatchedEpisode } from './history';
  *   2. what's marked Watching but hasn't been started yet
  *   3. paused shows that haven't been played
  * Left out:
- *   - finished shows (Completed, or every episode watched), unless you
- *     played them recently
+ *   - finished shows (Completed, or every episode watched); watching one
+ *     again makes it Rewatching, which brings it back
+ *   - dropped shows
  *   - shows you haven't touched for months, whatever the list calls them
  */
 
 const DAY = 24 * 60 * 60 * 1000;
-const RECENT = 14 * DAY;
 const FORGOTTEN = 180 * DAY;
 
 const statusOf = (item: ListAnimeData) => item.media.mediaListEntry?.status as string | undefined;
@@ -38,8 +38,8 @@ export const continueWatching = (items: ListAnimeData[]): ListAnimeData[] => {
       const changed = item.updatedAt ?? 0;
       return { item, watched, changed, touched: Math.max(watched, changed) };
     })
-    .filter(({ item, watched, touched }) => {
-      if (isFinished(item)) return now - watched < RECENT;
+    .filter(({ item, touched }) => {
+      if (isFinished(item) || statusOf(item) === 'DROPPED') return false;
       // no date known: can't tell, so it stays
       return !touched || now - touched < FORGOTTEN;
     })

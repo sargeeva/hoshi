@@ -64,7 +64,7 @@ const UpdatesSection: React.FC = () => {
       )}
       <CheckboxElement
         label="Look for updates by itself"
-        hint="When Hoshi starts and every few hours. Nothing is installed without asking."
+        hint="When Hoshi starts and every hour. Nothing is installed without asking."
         keywords="automatic"
         checked={auto}
         onChange={() => {

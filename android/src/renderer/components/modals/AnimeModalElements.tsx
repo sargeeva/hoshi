@@ -743,6 +743,22 @@ export const AnimeModalWatchButtons: React.FC<{
     setListStatus(status);
   };
 
+  // changed from a card's right-click menu while this page is closed
+  useEffect(() => {
+    const onChange = (event: Event) => {
+      if (usesLocalList()) {
+        setListStatus(getLocalEntry(listAnimeData.media.id)?.status);
+        return;
+      }
+      const { mediaId, entryId, status } = (event as CustomEvent).detail ?? {};
+      const entry = listAnimeData.media.mediaListEntry?.id;
+      if (mediaId === listAnimeData.media.id || (entryId && entryId === entry))
+        setListStatus(status ?? undefined);
+    };
+    window.addEventListener('list-changed', onChange);
+    return () => window.removeEventListener('list-changed', onChange);
+  }, [listAnimeData.media.id]);
+
   return logged ? (
     <div className="watch-buttons">
       {listAnimeData.media.status !== 'NOT_YET_RELEASED' && (

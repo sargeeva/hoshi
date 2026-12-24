@@ -18,6 +18,7 @@ import {
 } from '../../modules/utils';
 import { ListAnimeData } from '../../types/anilistAPITypes';
 import AnimeModal from './modals/AnimeModal';
+import { openCardMenu } from './CardMenu';
 import { getAnimeInfo } from '../../modules/anilist/anilistApi';
 import {
   EpisodeCounts,
@@ -208,6 +209,7 @@ const AnimeEntry: React.FC<{
       <div
         className={`anime-entry show ${listAnimeData ? '' : 'skeleton'}`}
         onClick={openModal}
+        onContextMenu={(event) => openCardMenu(event, listAnimeData?.media)}
       >
         {listAnimeData && listAnimeData.media ? (
           <div

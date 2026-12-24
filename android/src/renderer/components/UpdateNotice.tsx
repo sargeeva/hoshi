@@ -9,14 +9,15 @@ import { useUpdateState } from '../../modules/updates';
 /** phone: tells about a new version when the app starts; opens Settings > General */
 const UpdateNotice: React.FC = () => {
   const update = useUpdateState();
-  const [closed, setClosed] = useState<boolean>(false);
-  if (closed || update.status !== 'available') return null;
+  // the version that was closed: a newer one shows again
+  const [closed, setClosed] = useState<string | undefined>();
+  if (update.status !== 'available' || closed === update.version) return null;
   return (
     <div className="update-notice" role="status">
       <button
         className="open"
         onClick={() => {
-          setClosed(true);
+          setClosed(update.version);
           window.dispatchEvent(new CustomEvent('open-settings', { detail: { page: 'General' } }));
         }}
       >
@@ -26,7 +27,7 @@ const UpdateNotice: React.FC = () => {
           <small>Hoshi {update.version} · tap to update</small>
         </span>
       </button>
-      <button className="close" aria-label="Not now" onClick={() => setClosed(true)}>
+      <button className="close" aria-label="Not now" onClick={() => setClosed(update.version)}>
         <FontAwesomeIcon icon={faXmark} />
       </button>
     </div>

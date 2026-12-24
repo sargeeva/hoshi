@@ -14,6 +14,15 @@ export const showOnTop = (element: HTMLElement | null) => {
   if (!element.matches(':popover-open')) element.showPopover();
 };
 
+/** ref for a right-click menu: on top, and moved back inside the window if it sticks out */
+export const showMenuAt = (x: number, y: number) => (element: HTMLElement | null) => {
+  if (!element) return;
+  showOnTop(element);
+  const { style } = element;
+  style.left = `${Math.max(8, Math.min(x, window.innerWidth - element.offsetWidth - 8))}px`;
+  style.top = `${Math.max(8, Math.min(y, window.innerHeight - element.offsetHeight - 8))}px`;
+};
+
 interface TopLayerOptions {
   align?: 'left' | 'right';
   /** space between the anchor and the menu */

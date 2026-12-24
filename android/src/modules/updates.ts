@@ -66,10 +66,23 @@ const checkOnPhone = async (): Promise<UpdateState> => {
   }
 };
 
+let looking = false;
 export const checkForUpdates = async () => {
-  if (['checking', 'downloading', 'ready'].includes(state.status)) return state;
-  setState({ status: 'checking' });
-  setState(isAndroid ? await checkOnPhone() : await ipcRenderer.invoke('update-check'));
+  if (looking || ['downloading', 'ready'].includes(state.status)) return state;
+  looking = true;
+  // one that's already found stays up while looking for a newer one
+  const found = state.status === 'available' ? state : null;
+  if (!found) setState({ status: 'checking' });
+  try {
+    const next: UpdateState = isAndroid ? await checkOnPhone() : await ipcRenderer.invoke('update-check');
+    setState(found && next.status === 'error' ? found : next);
+    lastCheck = { at: Date.now(), failed: next.status === 'error' };
+  } catch (error: any) {
+    setState(found ?? { status: 'error', error: error?.message ?? String(error) });
+    lastCheck = { at: Date.now(), failed: true };
+  } finally {
+    looking = false;
+  }
   return state;
 };
 
@@ -80,14 +93,21 @@ export const startUpdate = () => {
   } else ipcRenderer.invoke(state.status === 'ready' ? 'update-install' : 'update-download');
 };
 
-/** at the start and every four hours after */
+const HOUR = 60 * 60 * 1000;
+const RETRY = 5 * 60 * 1000;
+let lastCheck = { at: 0, failed: false };
+
+/** when the app starts and once an hour after (sooner if there was no connection) */
 export const watchForUpdates = () => {
   if (!isAndroid) ipcRenderer.on('update-state', (_event: unknown, next: UpdateState) => setState(next));
   const look = () => {
+    if (looking || !isUpdateCheckOn()) return;
+    if (lastCheck.at && Date.now() - lastCheck.at < (lastCheck.failed ? RETRY : HOUR)) return;
     // quietly: "nothing new" and "no connection" are only for when you ask
-    if (isUpdateCheckOn() && !hasUpdate(state))
-      checkForUpdates().then(() => !hasUpdate(state) && setState({ status: 'idle' }));
+    checkForUpdates().then(() => !hasUpdate(state) && setState({ status: 'idle' }));
   };
-  window.setTimeout(look, 5000);
-  window.setInterval(look, 4 * 60 * 60 * 1000);
+  look();
+  // by the clock: one long timer would stand still while the PC or phone sleeps
+  window.setInterval(look, 60 * 1000);
+  document.addEventListener('visibilitychange', () => !document.hidden && look());
 };

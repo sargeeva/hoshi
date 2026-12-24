@@ -7,7 +7,7 @@ import { usesLocalList } from './listMirror';
 
 /**
  * One place to change an anime's list status, used by the info page's
- * status menu and the Library right-click menu. Not logged in to AniList:
+ * status menu and the right-click menus on cards. Not logged in to AniList:
  * edits the local (imported) list. Logged in: edits the AniList account.
  */
 
@@ -42,10 +42,16 @@ export const changeListStatus = async (
   }
   try {
     let ok: boolean;
-    if (status) ok = (await updateAnimeFromList(media.id, status)) !== null;
-    else {
+    if (status) {
+      const id = await updateAnimeFromList(media.id, status);
+      ok = id !== null;
+      // cards already on screen know about it too
+      if (id !== null)
+        media.mediaListEntry = { ...media.mediaListEntry, id, mediaId: media.id, status } as Media['mediaListEntry'];
+    } else {
       const entryId = media.mediaListEntry?.id;
-      ok = entryId ? await deleteAnimeFromList(entryId) : false;
+      ok = entryId ? !!(await deleteAnimeFromList(entryId)) : false;
+      if (ok) media.mediaListEntry = undefined;
     }
     return ok;
   } catch (error) {

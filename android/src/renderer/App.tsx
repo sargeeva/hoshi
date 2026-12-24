@@ -1,7 +1,7 @@
 import { continueWatching } from '../modules/continueWatching';
 import { installDragScroll } from '../modules/dragScroll';
 import '..//styles/components.css';
-import { mirrorActive, startListMirror } from '../modules/listMirror';
+import { mirrorActive, startListMirror, usesLocalList } from '../modules/listMirror';
 import '../styles/animations.css';
 import '../styles/style.css';
 import 'react-loading-skeleton/dist/skeleton.css';
@@ -35,6 +35,7 @@ import { ListAnimeData, UserInfo } from '../types/anilistAPITypes';
 import UpdateNotice from './components/UpdateNotice';
 import PlayerHost from './components/player/PlayerHost';
 import InfoPageHost from './components/modals/InfoPageHost';
+import CardMenu from './components/CardMenu';
 import MainNavbar from './MainNavbar';
 import {
   getLocalEntry,
@@ -121,7 +122,7 @@ export default function App() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
-      if (!logged || !mirrorActive()) return;
+      if (!usesLocalList()) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         updateHistory().catch(() => {});
@@ -408,6 +409,7 @@ export default function App() {
             </Routes>
             <PlayerHost />
             <InfoPageHost />
+            <CardMenu />
           </MemoryRouter>
         </SkeletonTheme>
       </ViewerIdContext.Provider>

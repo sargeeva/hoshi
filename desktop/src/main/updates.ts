@@ -52,8 +52,11 @@ export const installUpdates = (getWindow: () => BrowserWindow | null) => {
   ipcMain.handle('update-check', async (): Promise<UpdateState> => {
     if (state.status === 'downloading' || state.status === 'ready') return state;
     if (!app.isPackaged || !(TEST_FEED || UPDATE_REPO)) return setState({ status: 'unset' });
+    // the download may be started while this is still looking
+    const busy = () => ['downloading', 'ready'].includes(state.status);
     try {
       const result = await autoUpdater.checkForUpdates();
+      if (busy()) return state;
       const info = result?.updateInfo;
       if (!info || !isNewer(info.version, app.getVersion())) return setState({ status: 'current' });
       const notes = Array.isArray(info.releaseNotes)
@@ -61,6 +64,8 @@ export const installUpdates = (getWindow: () => BrowserWindow | null) => {
         : info.releaseNotes ?? '';
       return setState({ status: 'available', version: info.version, notes: plainText(notes) });
     } catch (error) {
+      // one that's already found can still be downloaded
+      if (busy() || state.status === 'available') return state;
       return setState({ status: 'error', error: messageOf(error) });
     }
   });

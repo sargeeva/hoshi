@@ -118,5 +118,22 @@
 /* Library right-click menu */
 .list-context-menu {
   position: fixed;
+  inset: auto;
+  /* the browser's own white would show at the round corners */
+  background: transparent;
   z-index: 1000;
+}
+
+/* "Added to Plan to Watch" after using a card's menu */
+.card-menu-notice {
+  inset: auto auto 90px 50%;
+  transform: translateX(-50%);
+  max-width: min(90vw, 460px);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background-color: rgba(22, 24, 31, 0.98);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: var(--font-1);
+  font-size: 0.88rem;
+  pointer-events: none;
 }

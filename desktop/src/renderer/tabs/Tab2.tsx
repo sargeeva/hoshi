@@ -15,7 +15,7 @@ import AnimeSection from '../components/AnimeSection';
 import Heading from '../components/Heading';
 import Select from '../components/Select';
 import { ListStatusMenu } from '../components/ListStatusMenu';
-import { showOnTop } from '../components/useTopLayer';
+import { showMenuAt } from '../components/useTopLayer';
 import { changeListStatus } from '../../modules/listActions';
 
 const STORE = new Store();
@@ -321,9 +321,7 @@ const FullList: React.FC = () => {
                 className="full-list-item"
                 onContextMenu={(event) => {
                   event.preventDefault();
-                  const x = Math.min(event.clientX, window.innerWidth - 220);
-                  const y = Math.min(event.clientY, window.innerHeight - 330);
-                  setMenu({ x, y, item });
+                  setMenu({ x: event.clientX, y: event.clientY, item });
                 }}
               >
                 <AnimeEntry listAnimeData={item} />
@@ -343,8 +341,8 @@ const FullList: React.FC = () => {
       {menu && (
         <div
           className="list-context-menu"
-          ref={showOnTop}
-          style={{ left: menu.x, top: menu.y }}
+          key={`${menu.item.media.id}-${menu.x}-${menu.y}`}
+          ref={showMenuAt(menu.x, menu.y)}
           onMouseDown={(event) => event.stopPropagation()}
         >
           <ListStatusMenu
