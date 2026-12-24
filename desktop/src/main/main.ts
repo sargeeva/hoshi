@@ -1,6 +1,6 @@
 // must stay first: pins the settings folder before any Store is created
 import { testProfile } from './userDataPath';
-import { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, session, shell } from 'electron';
 import { cancelSniff, sniffEmbed, sniffRequestHeaders, sniffResponse } from './sniffer';
 import Store from 'electron-store';
 import { installUpdates } from './updates';
@@ -624,6 +624,14 @@ const openLoginWindow = () => {
   });
   win.loadURL(getAuthUrl()).catch(() => {});
 };
+
+/** "Copy card" on the profile page */
+ipcMain.handle('copy-image', async (_event, dataUrl: string) => {
+  const [head, data] = String(dataUrl).split(',');
+  if (head !== 'data:image/png;base64' || !data) return false;
+  await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(data, 'base64')], { type: 'image/png' }) })]);
+  return true;
+});
 
 ipcMain.on('logout', () => {
   STORE.set('logged', false);

@@ -14,7 +14,7 @@ import {
   splitAccount,
   SyncPayload,
 } from '../modules/sync';
-import { hasLocalNetworkAccess } from './net';
+import { findPairingPcs, hasLocalNetworkAccess } from './net';
 
 /**
  * Phone side of PC sync: pairs with the desktop app (main/syncServer.ts)
@@ -73,10 +73,27 @@ const post = async (url: string, body: unknown, token?: string, timeout = 20000)
   }
 };
 
+const NEEDS_ACCESS =
+  'Hoshi needs the "nearby devices / local network" permission to reach your PC. Allow it in Android settings > Apps > Hoshi > Permissions.';
+
+/** pairs with only the code: looks for the PC that's showing one */
+export const pairWithCode = async (code: string) => {
+  if (!(await hasLocalNetworkAccess(true))) throw new Error(NEEDS_ACCESS);
+  const pcs = await findPairingPcs().catch(() => []);
+  if (!pcs.length)
+    throw new Error(
+      "Couldn't find a PC that's showing a code. Check that both are on the same Wi-Fi, or type the address it shows.",
+    );
+  // the code must only go to the right one
+  if (pcs.length > 1)
+    throw new Error(`More than one PC is showing a code (${pcs.map((pc) => pc.name).join(', ')}). Type the address of yours.`);
+  return pairWithPc([pcs[0].host], pcs[0].port, code);
+};
+
 /** pairs with the PC; hosts = its addresses (the QR code lists them all) */
 export const pairWithPc = async (hosts: string[], port: number, code: string) => {
   if (!(await hasLocalNetworkAccess(true)))
-    throw new Error('Hoshi needs the "nearby devices / local network" permission to reach your PC. Allow it in Android settings > Apps > Hoshi > Permissions.');
+    throw new Error(NEEDS_ACCESS);
   let lastError: unknown = null;
   for (const host of hosts) {
     try {

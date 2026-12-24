@@ -4,10 +4,29 @@ import Store from 'electron-store';
 import crypto from 'crypto';
 import http from 'http';
 import os from 'os';
+import {
+  agreeKey,
+  Box,
+  clientProof,
+  deviceId,
+  hostProof,
+  joinPc,
+  keyId,
+  leavePc,
+  newExchange,
+  seal,
+  startAnswering,
+  stopAnswering,
+  syncHosts,
+  syncWithPc,
+  unseal,
+  updateHost,
+} from './pcSync';
 import { handleAppDownload, hasAndroidApp, isOffering, mainAddress, startOffer, stopOffer } from './appDownload';
 
 /**
- * Phone sync server. The Android app talks to it over the home network:
+ * Sync server. The Android app talks to it over the home network (other PCs
+ * too, see pcSync.ts):
  *
  *   POST /pair  { code, device }        -> { token, name }   (pairing screen open)
  *   POST /sync  { payload }  + token    -> { payload }       (merged data)
@@ -25,6 +44,10 @@ export const SYNC_PORT = 47821;
 interface Device {
   token: string;
   name: string;
+  /** a PC's token is its key and never crosses the network */
+  kind?: 'pc';
+  /** a PC's own id: pairing it again replaces the old entry */
+  pcId?: string;
   pairedAt: number;
   lastSync?: number;
 }
@@ -32,6 +55,8 @@ interface Device {
 let server: http.Server | null = null;
 let port = 0;
 let pairing: { code: string; until: number; failures: number } | null = null;
+/** PCs halfway through pairing */
+const exchanges = new Map<string, { pub: string; joinerPub: string; privateKey: crypto.KeyObject; until: number }>();
 let getWindow: () => BrowserWindow | null = () => null;
 
 const devices = (): Device[] => (STORE.get(DEVICES_KEY, []) as Device[]) ?? [];
@@ -142,6 +167,103 @@ const timingSafeEqual = (a: string, b: string) => {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 };
 
+/** a merge for a paired device, remembered as its last sync */
+const mergeFor = async (token: string, payload: unknown) => {
+  const merged = await mergeInWindow(payload);
+  saveDevices(devices().map((d) => (d.token === token ? { ...d, lastSync: Date.now() } : d)));
+  getWindow()?.webContents.send('sync-devices-changed');
+  return merged;
+};
+
+const isPairing = () => !!pairing && Date.now() < pairing.until;
+const NOT_PAIRING = 'Open Settings > Account & Sync > Pair a device on the other PC first.';
+
+/** requests from other PCs (pcSync.ts); false: not one of those */
+const handlePc = async (req: http.IncomingMessage, res: http.ServerResponse, url: string) => {
+  if (req.method !== 'POST' || !url.startsWith('/pc/')) return false;
+  // never from a web page: Hoshi itself sends no origin
+  if (req.headers.origin) {
+    send(res, 403, { error: 'not allowed' });
+    return true;
+  }
+
+  if (url === '/pc/hello') {
+    const body = await readBody(req, 64 * 1024);
+    if (!isPairing()) {
+      send(res, 403, { error: NOT_PAIRING });
+      return true;
+    }
+    exchanges.forEach((other, id) => other.until < Date.now() && exchanges.delete(id));
+    if (exchanges.size >= 8) {
+      send(res, 429, { error: 'Too many tries. Wait a minute.' });
+      return true;
+    }
+    const { pub, privateKey } = newExchange();
+    const id = crypto.randomUUID();
+    exchanges.set(id, { pub, privateKey, joinerPub: String(body.pub ?? ''), until: Date.now() + 60000 });
+    send(res, 200, { exchange: id, pub });
+    return true;
+  }
+
+  if (url === '/pc/pair') {
+    const body = await readBody(req, 64 * 1024);
+    const exchange = exchanges.get(String(body.exchange));
+    exchanges.delete(String(body.exchange)); // one try each
+    const current = pairing;
+    if (!exchange || exchange.until < Date.now() || !current || !isPairing()) {
+      send(res, 403, { error: NOT_PAIRING });
+      return true;
+    }
+    // counted before the slow part, so tries at the same time count too
+    current.failures += 1;
+    if (current.failures > 8) {
+      pairing = null;
+      send(res, 403, { error: 'Too many wrong codes. Start over on the other PC.' });
+      return true;
+    }
+    const key = await agreeKey(exchange.privateKey, exchange.joinerPub, current.code, exchange.joinerPub, exchange.pub);
+    if (pairing !== current || !timingSafeEqual(String(body.proof ?? ''), clientProof(key))) {
+      send(res, 403, { error: 'Wrong code.' });
+      return true;
+    }
+    pairing = null;
+    exchanges.clear();
+    const pcId = String(body.id ?? '').slice(0, 32);
+    saveDevices([
+      ...devices().filter((d) => !pcId || d.pcId !== pcId),
+      { token: key, kind: 'pc', pcId, name: String(body.device ?? 'PC').slice(0, 60), pairedAt: Date.now() },
+    ]);
+    getWindow()?.webContents.send('sync-devices-changed', true);
+    const info = { id: deviceId(), name: os.hostname(), signedIn: STORE.get('logged') === true, now: Date.now() };
+    send(res, 200, { proof: hostProof(key), box: seal(key, info, 'paired') });
+    return true;
+  }
+
+  const id = String(req.headers['x-hoshi-device'] ?? '');
+  const device = devices().find((d) => d.kind === 'pc' && timingSafeEqual(keyId(d.token), id));
+  if (!device) {
+    send(res, 401, { error: 'This PC is not paired any more. Unpair it here and pair again.' });
+    return true;
+  }
+  const box = (await readBody(req)) as Box;
+  let value: any;
+  try {
+    value = unseal(device.token, box, url);
+  } catch {
+    send(res, 401, { error: 'Unreadable message.' });
+    return true;
+  }
+  const answer = (result: unknown) => send(res, 200, seal(device.token, result, `${url} ${box.iv}`));
+  if (url === '/pc/sync') answer(await mergeFor(device.token, value));
+  else if (url === '/pc/leave') {
+    saveDevices(devices().filter((d) => d.token !== device.token));
+    getWindow()?.webContents.send('sync-devices-changed');
+    answer({});
+    res.once('finish', stopServerIfIdle);
+  } else send(res, 404, { error: 'not found' });
+  return true;
+};
+
 const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
   try {
     if (req.method === 'OPTIONS') {
@@ -155,6 +277,7 @@ const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     }
     if (handleAppDownload(req, res)) return;
     const url = req.url ?? '/';
+    if (await handlePc(req, res, url)) return;
     if (req.method === 'GET' && url === '/hello') {
       send(res, 200, { app: 'hoshi', name: os.hostname() });
       return;
@@ -162,7 +285,7 @@ const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     if (req.method === 'POST' && url === '/pair') {
       const body = await readBody(req, 64 * 1024);
       if (!pairing || Date.now() > pairing.until) {
-        send(res, 403, { error: 'Open Settings > Account & Sync > Pair a phone on your PC first.' });
+        send(res, 403, { error: 'Open Settings > Account & Sync > Pair a device on your PC first.' });
         return;
       }
       if (!timingSafeEqual(String(body.code ?? ''), pairing.code)) {
@@ -178,25 +301,21 @@ const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
       };
       saveDevices([...devices(), device]);
       pairing = null;
-      getWindow()?.webContents.send('sync-devices-changed');
+      getWindow()?.webContents.send('sync-devices-changed', true);
       send(res, 200, { token: device.token, name: os.hostname() });
       return;
     }
     if (req.method === 'POST' && url === '/sync') {
       const token = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
-      const list = devices();
-      const device = list.find((d) => timingSafeEqual(d.token, token));
+      const device = devices().find((d) => d.kind !== 'pc' && timingSafeEqual(d.token, token));
       if (!device) {
         send(res, 401, { error: 'This phone is not paired (it may have been removed on the PC).' });
         return;
       }
       const body = await readBody(req);
       unsealAccount(body.payload, device.token);
-      const merged = await mergeInWindow(body.payload);
+      const merged = await mergeFor(device.token, body.payload);
       sealAccount(merged, device.token);
-      device.lastSync = Date.now();
-      saveDevices(list);
-      getWindow()?.webContents.send('sync-devices-changed');
       send(res, 200, { payload: merged, name: os.hostname() });
       return;
     }
@@ -223,6 +342,7 @@ const startServer = () =>
       instance.listen(candidate, '0.0.0.0', () => {
         server = instance;
         port = candidate;
+        startAnswering(port, isPairing);
         resolve(port);
       });
     };
@@ -232,10 +352,14 @@ const startServer = () =>
 const stopServerIfIdle = () => {
   if (server && !devices().length && !pairing && !isOffering()) {
     server.close();
+    stopAnswering();
     server = null;
     port = 0;
   }
 };
+
+/** names a device to the window without giving away its token */
+const deviceKey = (token: string) => crypto.createHash('sha256').update(token).digest('hex').slice(0, 16);
 
 export const initSyncServer = (windowGetter: () => BrowserWindow | null) => {
   getWindow = windowGetter;
@@ -243,6 +367,7 @@ export const initSyncServer = (windowGetter: () => BrowserWindow | null) => {
 
   ipcMain.handle('sync-start-pairing', async () => {
     const listening = await startServer();
+    exchanges.clear();
     pairing = {
       code: String(crypto.randomInt(0, 1000000)).padStart(6, '0'),
       until: Date.now() + 10 * 60 * 1000,
@@ -268,10 +393,17 @@ export const initSyncServer = (windowGetter: () => BrowserWindow | null) => {
     stopServerIfIdle();
   });
   ipcMain.handle('sync-devices', () =>
-    devices().map(({ token, ...rest }) => ({ ...rest, id: token.slice(0, 8) })),
+    devices().map(({ token, ...rest }) => ({ ...rest, id: deviceKey(token) })),
   );
+  ipcMain.handle('sync-hosts', () => syncHosts().map(({ key, ...rest }) => rest));
+  ipcMain.handle('sync-join', (_event, code: string, address: string) => joinPc(code, address, SYNC_PORT));
+  ipcMain.handle('sync-with-pc', (_event, id: string, payload: unknown) => syncWithPc(id, payload));
+  ipcMain.handle('sync-host-result', (_event, id: string, lastResult: string, ok: boolean) =>
+    updateHost(id, ok ? { lastResult, lastSync: Date.now() } : { lastResult }),
+  );
+  ipcMain.handle('sync-leave', (_event, id: string) => leavePc(id));
   ipcMain.handle('sync-remove-device', (_event, id: string) => {
-    saveDevices(devices().filter((d) => !d.token.startsWith(id)));
+    saveDevices(devices().filter((d) => deviceKey(d.token) !== id));
     stopServerIfIdle();
   });
 };

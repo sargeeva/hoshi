@@ -1,5 +1,12 @@
 package app.hoshi.android;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.net.Uri;
+import android.util.Base64;
+
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -7,10 +14,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -50,6 +60,49 @@ public class HoshiProxyPlugin extends Plugin {
         }
         PROXY.setHostHeaders(host, map);
         call.resolve();
+    }
+
+    /** PCs on the network that run Hoshi: { answers: [{ host, text }] } (PcFinder) */
+    @PluginMethod
+    public void findPcs(PluginCall call) {
+        new Thread(() -> {
+            try {
+                JSArray answers = new JSArray();
+                for (Map.Entry<String, String> found : PcFinder.find(2000).entrySet()) {
+                    JSObject answer = new JSObject();
+                    answer.put("host", found.getKey());
+                    answer.put("text", found.getValue());
+                    answers.put(answer);
+                }
+                JSObject result = new JSObject();
+                result.put("answers", answers);
+                call.resolve(result);
+            } catch (Exception error) {
+                call.reject("Could not search the network: " + error.getMessage());
+            }
+        }, "hoshi-pc-finder").start();
+    }
+
+    /** puts a PNG (base64) on the clipboard; the web view itself can only copy text */
+    @PluginMethod
+    public void copyImage(PluginCall call) {
+        try {
+            byte[] bytes = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
+            if (bytes.length == 0) {
+                call.reject("No picture");
+                return;
+            }
+            File file = new File(getContext().getCacheDir(), "hoshi-profile.png");
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(bytes);
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newUri(getContext().getContentResolver(), "Hoshi", uri));
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not copy the picture: " + error.getMessage());
+        }
     }
 
     /** AniList sign-in with a local redirect address: resolves with the code (LoginListener) */

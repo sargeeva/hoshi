@@ -1,7 +1,7 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
-import { proxyUrl, setHostHeaders } from './net';
+import { HoshiProxy, proxyUrl, setHostHeaders } from './net';
 
 /**
  * Android stand-in for the parts of `electron` the UI uses. ipcRenderer
@@ -84,6 +84,8 @@ const handlers: Record<string, (...args: any[]) => any> = {
   'set-stream-headers': (url: string, isM3U8: boolean, headers: Record<string, string>) =>
     registerStream(url, isM3U8, headers),
   'save-text-file': saveTextFile,
+  'copy-image': (dataUrl: string) =>
+    HoshiProxy.copyImage({ data: dataUrl.slice(dataUrl.indexOf(',') + 1) }).then(() => true),
   'get-is-packaged': () => true,
   // no hidden browser window on Android: embeds play in a frame
   'sniff-embed': () => null,

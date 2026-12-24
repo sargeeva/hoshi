@@ -103,6 +103,15 @@ nav.main ul .img-wrapper img {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
 }
 
+/* the page is open */
+nav.main ul .img-wrapper.active img {
+  box-shadow: 0 0 0 2px var(--color-important);
+}
+
+nav.main ul .img-wrapper .i {
+  font-size: 1.6rem;
+}
+
 nav.main ul .img-wrapper:hover {
   transform: scale(1.2);
 }
@@ -272,6 +281,10 @@ html.nav-sidebar nav.main .i-wrapper .i {
 html.nav-sidebar nav.main .img-wrapper img {
   flex: 0 0 30px;
   margin: 0 10px;
+}
+
+html.nav-sidebar nav.main .img-wrapper .i {
+  flex: 0 0 50px;
 }
 
 html.nav-sidebar nav.main ul span {

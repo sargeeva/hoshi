@@ -28,7 +28,6 @@ import { Link, useLocation } from 'react-router-dom';
 import isAppImage from '../modules/packaging/isAppImage';
 import { hasClientData } from '../modules/anilistClient';
 import AuthCodeModal from './components/modals/AuthCodeModal';
-import UserModal from './components/modals/UserModal';
 
 const Li: React.FC<{
   text: string;
@@ -74,7 +73,6 @@ const MainNavbar: React.FC<{ avatar?: string }> = ({ avatar }) => {
   const { pathname } = useLocation();
   const activeTab = pathname === '/' ? 1 : Number(pathname.replace('/tab', '')) || 1;
   const setActiveTab = (_tab: number) => {};
-  const [showUserModal, setShowUserModal] = useState<boolean>(false);
   const [showAuthCodeModal, setShowAuthCodeModal] = useState<boolean>(false);
   const [isPackaged, setIsPackaged] = useState<boolean>(false);
   // Log-In only makes sense once an AniList API client is set up
@@ -147,20 +145,13 @@ const MainNavbar: React.FC<{ avatar?: string }> = ({ avatar }) => {
           onClick={() => setActiveTab(4)}
         />
         {logged ? (
-          <>
-            <UserModal
-              show={showUserModal}
-              onClose={() => setShowUserModal(false)}
-            />
-            <div
-              className="img-wrapper"
-              onClick={() => {
-                setShowUserModal(true);
-              }}
-            >
-              <img src={avatar}></img>
-            </div>
-          </>
+          <Link
+            to="/tab8"
+            className={`img-wrapper ${activeTab === 8 ? 'active' : ''}`}
+            aria-label="Profile"
+          >
+            {avatar ? <img src={avatar} alt="" /> : <FontAwesomeIcon className="i" icon={faCircleUser} />}
+          </Link>
         ) : (
           canLogIn && <LiLink
             text="Log-In"

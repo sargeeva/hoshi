@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 
 import {
   getPairedPc,
+  pairWithCode,
   pairWithPc,
   parsePairingCode,
   PairedPc,
@@ -16,7 +17,7 @@ import {
 
 /**
  * Settings > Account & Sync on the phone: pair with Hoshi on the PC
- * (scan its QR code or type the address and code), then sync.
+ * (scan its QR code or type the 6-digit code), then sync.
  */
 const PcSyncSection: React.FC = () => {
   const [pc, setPc] = useState<PairedPc | null>(getPairedPc());
@@ -58,10 +59,12 @@ const PcSyncSection: React.FC = () => {
 
   const pairManually = () =>
     run(async () => {
+      const digits = code.replace(/\D/g, '');
+      if (digits.length !== 6) throw new Error('The code is 6 digits.');
+      if (!address.trim()) return pairWithCode(digits);
       const match = address.trim().match(/^([^:\s]+)(?::(\d+))?$/);
       if (!match) throw new Error('Type the address shown on the PC, like 192.168.0.10:47821.');
-      if (!/^\d{6}$/.test(code.trim())) throw new Error('The code is 6 digits.');
-      return pairWithPc([match[1]], Number(match[2] ?? 47821), code);
+      return pairWithPc([match[1]], Number(match[2] ?? 47821), digits);
     });
 
   const unpair = () => {
@@ -98,7 +101,8 @@ const PcSyncSection: React.FC = () => {
       ) : (
         <>
           <p className="custom-sources-help" style={{ margin: 0 }}>
-            On your PC open Hoshi: Settings &gt; Account &amp; Sync &gt; <b>Pair a phone</b>.
+            On your PC open Hoshi: Settings &gt; Account &amp; Sync &gt; <b>Pair a device</b>. Then scan its QR
+            code, or type the 6-digit code under it.
           </p>
           <div className="custom-source-actions">
             <button disabled={busy} onClick={scan}>
@@ -112,23 +116,22 @@ const PcSyncSection: React.FC = () => {
             <div className="custom-source-actions" style={{ flexWrap: 'wrap' }}>
               <input
                 type="text"
-                inputMode="decimal"
-                placeholder="PC address (192.168.0.10:47821)"
+                inputMode="numeric"
+                placeholder="6-digit code"
+                maxLength={7}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                style={{ flex: '1 1 120px' }}
+              />
+              <input
+                type="text"
+                placeholder="Address (only if it isn't found)"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 style={{ flex: '1 1 200px' }}
               />
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="6-digit code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                style={{ flex: '0 1 120px' }}
-              />
-              <button disabled={busy} onClick={pairManually}>
-                Pair
+              <button className="primary" disabled={busy || code.replace(/\D/g, '').length !== 6} onClick={pairManually}>
+                {busy ? 'Pairing…' : 'Pair'}
               </button>
             </div>
           )}

@@ -50,6 +50,7 @@ import Tab4 from './tabs/Tab4';
 import Tab5 from './tabs/Tab5';
 import Tab6 from './tabs/Tab6';
 import Tab7 from './tabs/Tab7';
+import Tab8 from './tabs/Tab8';
 import WindowControls from './WindowControls';
 
 ipcRenderer.on('console-log', (event, toPrint) => {
@@ -403,6 +404,7 @@ export default function App() {
               <Route path="/tab5" element={<Tab5 viewerId={viewerId} />} />
               <Route path="/tab6" element={<Tab6 />} />
               <Route path="/tab7" element={<Tab7 />} />
+              {logged && <Route path="/tab8" element={<Tab8 viewerId={viewerId} userInfo={userInfo} />} />}
             </Routes>
             <PlayerHost />
             <InfoPageHost />

@@ -12,6 +12,8 @@ const BACKUP_TYPE = 'hoshi-full-backup';
 const isExcluded = (key: string) =>
   /token|secret|password|cookie/i.test(key) ||
   key === 'logged' ||
+  // pairings belong to this device, and hold their keys
+  ['sync_devices', 'sync_hosts', 'sync_pc', 'sync_device_id'].includes(key) ||
   (/_cache$/.test(key) && key !== 'provider_match_cache');
 
 export const exportAppData = (): string => {

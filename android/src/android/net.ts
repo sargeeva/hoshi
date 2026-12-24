@@ -16,6 +16,8 @@ interface HoshiProxyPlugin {
   setHostHeaders(options: { host: string; headers: Record<string, string> }): Promise<void>;
   setImmersive(options: { on: boolean }): Promise<void>;
   waitForLogin(options: { port: number; path: string }): Promise<{ code: string }>;
+  findPcs(): Promise<{ answers: { host: string; text: string }[] }>;
+  copyImage(options: { data: string }): Promise<void>;
   checkPermissions(): Promise<{ localNetwork: string }>;
   requestPermissions(options: { permissions: string[] }): Promise<{ localNetwork: string }>;
 }
@@ -108,6 +110,24 @@ export const hasLocalNetworkAccess = async (ask: boolean) => {
   } catch {
     return true; // older Android: no such permission
   }
+};
+
+/** PCs on the network that are showing a pairing code right now */
+export const findPairingPcs = async () => {
+  const { answers } = await HoshiProxy.findPcs();
+  const pcs = new Map<string, { host: string; port: number; name: string }>();
+  answers.forEach(({ host, text }) => {
+    try {
+      const data = JSON.parse(text);
+      const port = Number(data?.port);
+      if (data?.app !== 'hoshi' || data.pairing !== true || !Number.isInteger(port) || port < 1 || port > 65535) return;
+      // a PC on both cable and Wi-Fi answers twice
+      if (!pcs.has(String(data.id))) pcs.set(String(data.id), { host, port, name: String(data.name ?? 'PC').slice(0, 60) });
+    } catch {
+      // not ours
+    }
+  });
+  return [...pcs.values()];
 };
 
 /** hides the status / navigation bars (player open) or brings them back */

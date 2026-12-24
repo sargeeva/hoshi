@@ -12,7 +12,7 @@ export { ACCOUNT_SETTINGS, accountKeyText, joinAccount, splitAccount } from './s
 export type { SyncedSettings } from './syncAccount';
 
 /**
- * Phone <-> PC sync (same file in the desktop and Android apps).
+ * Phone <-> PC and PC <-> PC sync (same file in the desktop and Android apps).
  *
  * Each side sends everything it has; both end up with the merge:
  *   - list entries:   the most recently changed copy wins; a removal wins
@@ -23,7 +23,8 @@ export type { SyncedSettings } from './syncAccount';
  *   - settings, source lists, torrent extensions and the AniList sign-in: per setting,
  *     the most recent change wins (SYNCED_SETTINGS / ACCOUNT_SETTINGS);
  *     the sign-in travels encrypted with the pairing token (sealed)
- * Volume, upscaling, download folders and the like stay per device.
+ * PCs also share PC_SETTINGS with each other. Volume, upscaling, download
+ * folders and the like stay per device.
  */
 
 const STORE = new Store();
@@ -83,7 +84,26 @@ export const SYNCED_SETTINGS = [
   'source_flag',
 ];
 
-const ALL_SETTINGS = [...ACCOUNT_SETTINGS, ...SYNCED_SETTINGS];
+/** only between PCs: these work differently on a phone, or not at all */
+const PC_SETTINGS = [
+  'title_language',
+  'nav_layout',
+  'nav_sidebar_hover',
+  'info_page_full',
+  'key_press_skip',
+  'pause_when_away',
+  'controls_hide_delay',
+  'miniplayer',
+  'reopen_last',
+  'rich_presence',
+  'check_updates',
+];
+
+const ALL_SETTINGS = [
+  ...ACCOUNT_SETTINGS,
+  ...((window as any).Capacitor ? [] : PC_SETTINGS),
+  ...SYNCED_SETTINGS,
+];
 const STAMPS_KEY = 'sync_setting_stamps';
 const SEEN_KEY = 'sync_setting_seen';
 
@@ -105,7 +125,7 @@ const fingerprint = (value: unknown) => {
  * time. A setting this device never had claims nothing (stamp 0), so a
  * fresh install never overwrites the other side.
  */
-const stampSettings = () => {
+export const stampSettings = () => {
   const stamps = { ...((STORE.get(STAMPS_KEY, {}) as Record<string, number>) ?? {}) };
   const seen = { ...((STORE.get(SEEN_KEY, {}) as Record<string, string>) ?? {}) };
   let changed = false;
@@ -122,6 +142,22 @@ const stampSettings = () => {
     STORE.set(SEEN_KEY, seen);
   }
   return stamps;
+};
+
+/**
+ * Just joined another PC: its settings win over the ones here, however new
+ * these are. What it never set is taken from here, and so is the AniList
+ * sign-in when only this PC has one.
+ */
+export const yieldSettings = (theirs: { signedIn: boolean; now: number }) => {
+  const stamps = stampSettings();
+  const keepAccount = !theirs.signedIn && STORE.get('logged') === true;
+  // the clocks can differ a little
+  const newest = Math.max(Date.now(), theirs.now) + 1;
+  ALL_SETTINGS.forEach((key) => {
+    stamps[key] = keepAccount && ACCOUNT_SETTINGS.includes(key) ? newest : 1;
+  });
+  STORE.set(STAMPS_KEY, stamps);
 };
 
 const collectSettings = (): SyncedSettings => {
@@ -294,6 +330,18 @@ export const mergeSyncData = (local: SyncPayload, remote: SyncPayload): SyncPayl
     customSources: [...sources.values()],
     settings: mergeSettings(local.settings, remote.settings),
   };
+};
+
+/** the same whatever order the keys are in */
+const inOrder = (_key: string, value: any) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : value;
+
+/** nothing to save: a merge changed nothing on this device */
+export const isSameSyncData = (a: SyncPayload, b: SyncPayload) => {
+  const text = ({ device, sentAt, sealed, ...rest }: SyncPayload) => JSON.stringify(rest, inOrder);
+  return text(a) === text(b);
 };
 
 /** saves a merge and refreshes what the open pages show */

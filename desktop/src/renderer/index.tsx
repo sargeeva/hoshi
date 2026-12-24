@@ -9,14 +9,17 @@ import { installAudioOutput } from '../modules/audioOutput';
 import { applyNavLayout } from '../modules/navLayout';
 import { applyTheme } from '../modules/theme';
 import App from './App';
+import { installPcSync } from './pcSync';
 import { installSyncListener } from './syncListener';
 import { ErrorBoundary } from './components/ErrorScreen';
 import TorrentPicker from './components/TorrentPicker';
 
 // record console output and uncaught errors for the error screen
 installGlobalErrorHandlers();
-// phone sync: merge what the phone sends (see main/syncServer.ts)
+// device sync: merge what phones and other PCs send (see main/syncServer.ts)
 installSyncListener();
+// ...and sync with the PCs this one joined
+installPcSync();
 // sound goes to the device chosen in Settings
 installAudioOutput();
 // recolor theme (accent + background) before anything renders

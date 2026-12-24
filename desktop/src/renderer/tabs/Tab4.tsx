@@ -1840,6 +1840,11 @@ const UpscaleSetting: React.FC = () => {
 };
 
 /** Local copy of the AniList list (modules/listMirror.ts) */
+/** the sign-in syncs, so logging out does too */
+const hasPairedDevices = () =>
+  !!STORE.get('sync_pc') ||
+  ['sync_devices', 'sync_hosts'].some((key) => ((STORE.get(key) as unknown[] | undefined) ?? []).length > 0);
+
 const ListMirrorSetting: React.FC = () => {
   const [on, setOn] = useState(mirrorSetting);
   const [status, setStatus] = useState<MirrorStatus>(getMirrorStatus);
@@ -2136,6 +2141,11 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
   const handleEpisodesPerPage = (value: any) => {
     STORE.set('episodes_per_page', parseInt(value));
     setEpisodesPerPage(parseInt(value));
+  };
+
+  const handleLogOut = () => {
+    if (!window.confirm('Log out of AniList?')) return;
+    require('electron').ipcRenderer.send('logout');
   };
 
   const handleClearHistory = () => {
@@ -2537,7 +2547,7 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
     },
     {
       name: 'Account & Sync',
-      about: 'AniList, your phone, backup',
+      about: 'AniList, your devices, backup',
       icon: faRotate,
       content: () => (
         <>
@@ -2553,12 +2563,25 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
             )}
             {logged && <ListMirrorSetting />}
             <AniListClientSection />
+            {logged && (
+              <Element
+                label="Log out"
+                keywords="sign out logout account"
+                hint={`Of AniList, on this device${hasPairedDevices() ? ' and the ones paired with it' : ''}. Your list stays on AniList.`}
+              >
+                <div className="custom-source-actions">
+                  <button className="danger" onClick={handleLogOut}>
+                    Log out
+                  </button>
+                </div>
+              </Element>
+            )}
           </Group>
           <Group title="Local list">
             <LocalListSection />
           </Group>
-          <Group title="Your phone">
-            <Extra keywords="sync pair qr code android app phone pc wifi">
+          <Group title="Your devices">
+            <Extra keywords="sync pair qr code android app phone pc computer laptop wifi">
               <PhoneSyncSection />
             </Extra>
           </Group>

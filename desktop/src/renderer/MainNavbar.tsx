@@ -40,7 +40,6 @@ import {
 import { checkForUpdates, hasUpdate, UpdateState, useUpdateState } from '../modules/updates';
 import { hasClientData } from '../modules/anilistClient';
 import AuthCodeModal from './components/modals/AuthCodeModal';
-import UserModal from './components/modals/UserModal';
 
 const Li: React.FC<{
   text: string;
@@ -95,8 +94,6 @@ const UpdateItem: React.FC<{ sidebar: boolean; tip: (text: string) => string | u
 }) => {
   const update = useUpdateState();
   const found = hasUpdate(update);
-  // the bar at the bottom only has room for it when there's something new
-  if (!sidebar && !found) return null;
   const text = updateText(update);
   const press = () => {
     if (found || update.status === 'error') openSettings();
@@ -119,7 +116,7 @@ const UpdateItem: React.FC<{ sidebar: boolean; tip: (text: string) => string | u
   );
   if (!sidebar)
     return (
-      <li data-title={text} className="nav-update found" onClick={press}>
+      <li data-title={text} className={`nav-update ${found ? 'found' : ''}`} onClick={press}>
         {icon}
         <span>{text}</span>
       </li>
@@ -161,7 +158,6 @@ const MainNavbar: React.FC<{ avatar?: string }> = ({ avatar }) => {
     return () => window.removeEventListener(NAV_LAYOUT_EVENT, update);
   }, []);
   const tip = (text: string) => (nav.sidebar && nav.collapsed && !nav.hover ? text : undefined);
-  const [showUserModal, setShowUserModal] = useState<boolean>(false);
   const [showAuthCodeModal, setShowAuthCodeModal] = useState<boolean>(false);
   const [isPackaged, setIsPackaged] = useState<boolean>(false);
   // Log-In only makes sense once an AniList API client is set up
@@ -256,22 +252,15 @@ const MainNavbar: React.FC<{ avatar?: string }> = ({ avatar }) => {
           onClick={() => setActiveTab(4)}
         />
         {logged ? (
-          <>
-            <UserModal
-              show={showUserModal}
-              onClose={() => setShowUserModal(false)}
-            />
-            <div
-              className="img-wrapper"
-              title={tip('Profile')}
-              onClick={() => {
-                setShowUserModal(true);
-              }}
-            >
-              <img src={avatar}></img>
+          <Link
+            to="/tab8"
+            className={`img-wrapper ${activeTab === 8 ? 'active' : ''}`}
+            aria-label="Profile"
+            title={tip('Profile')}
+          >
+            {avatar ? <img src={avatar} alt="" /> : <FontAwesomeIcon className="i" icon={faCircleUser} />}
               <span>Profile</span>
-            </div>
-          </>
+          </Link>
         ) : (
           canLogIn && <LiLink
             text="Log-In"
