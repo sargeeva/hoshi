@@ -12,7 +12,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { EPISODES_INFO_URL } from '../../../constants/utils';
 import { AnimeExtras, getAnimeExtras, getAnimeInfo } from '../../../modules/anilist/anilistApi';
 import { LastPlaying } from '../../../modules/lastPlaying';
-import { resolveSource } from '../../../modules/providers/custom';
+import { ensureChosenSource, resolveSource } from '../../../modules/providers/custom';
 import { closeInfoPages, isInfoPageFull } from '../../../modules/infoPage';
 import { getAnimeHistory, setAnimeHistory } from '../../../modules/history';
 import {
@@ -369,6 +369,8 @@ const AnimeModal: React.FC<AnimeModalProps> = ({
 
   // automatic anilist-provider matching search
   const searchMatch = async (episode: number) => {
+    // sources can change without a restart (torrents turned on, a sync)
+    ensureChosenSource();
     if (!resolveSource(STORE.get('source_flag') as string)) {
       toast(
         (t) => (

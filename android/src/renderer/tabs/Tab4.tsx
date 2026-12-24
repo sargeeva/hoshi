@@ -1073,10 +1073,8 @@ const TorrentSection: React.FC<{ onSourcesChange: () => void }> = ({ onSourcesCh
   const setOn = (value: boolean) => {
     STORE.set(TORRENT_ENABLED_KEY, value);
     setEnabled(value);
-    if (!value) {
-      stopTorrent();
-      if (STORE.get('source_flag') === TORRENT_FLAG) ensureChosenSource();
-    }
+    if (!value) stopTorrent();
+    ensureChosenSource();
     onSourcesChange();
   };
 

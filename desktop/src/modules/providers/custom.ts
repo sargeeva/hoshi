@@ -580,10 +580,12 @@ export const ensureChosenSource = () => {
     ...getSourceFlags('native'),
     ...getSourceFlags('hybrid'),
     ...getSourceFlags('embed'),
+    // only torrents: those
+    ...(isTorrentOn() ? [TORRENT_SOURCE_FLAG] : []),
   ][0];
-  // no list yet: the choice stays, for when its list is added
+  // nothing to play from yet: the choice stays, for when its list is added
   const waiting = chosen && chosen !== TORRENT_SOURCE_FLAG && !isCustomProvider(chosen);
-  if (waiting && !getSourceLists().length) return;
+  if (waiting && !first && !getSourceLists().length) return;
   STORE.set('source_flag', first ?? '');
 };
 
