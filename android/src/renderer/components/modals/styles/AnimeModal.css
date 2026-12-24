@@ -225,10 +225,10 @@
 
 .anime-page .episodes-section .episodes-options .right {
   display: flex;
+  flex: none;
   gap: 10px;
-  position: absolute;
-  top: 0;
-  right: 0;
+  /* in the row, not over it: without a season picker it's all that keeps the row open */
+  margin-left: auto;
 }
 
 .anime-page .episodes-section .episodes-options .right .search-bar {

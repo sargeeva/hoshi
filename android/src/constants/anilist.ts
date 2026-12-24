@@ -57,3 +57,21 @@ export const SORTS = [
   { value: 'POPULARITY_DESC', label: 'Popularity' },
   { value: 'TRENDING_DESC', label: 'Trending' },
 ];
+
+/** where anime comes from (AniList's countryOfOrigin) */
+export const COUNTRIES = [
+  { value: 'JP', label: 'Japan' },
+  { value: 'CN', label: 'China' },
+  { value: 'KR', label: 'South Korea' },
+  { value: 'TW', label: 'Taiwan' },
+];
+
+export const countryName = (code: string) => {
+  const known = COUNTRIES.find((country) => country.value === code);
+  if (known) return known.label;
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};

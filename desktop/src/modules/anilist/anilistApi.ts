@@ -1382,6 +1382,8 @@ export interface StudioRef {
 export interface AnimeExtras {
   studios: StudioRef[];
   producers: StudioRef[];
+  /** country code: JP, CN, KR... */
+  country: string;
   /** best-ranked first, spoiler tags left out */
   tags: { name: string; rank: number; isAdult: boolean }[];
 }
@@ -1389,6 +1391,7 @@ export interface AnimeExtras {
 const extrasCache = new Map<number, AnimeExtras>();
 
 const EXTRAS_DATA = `
+        countryOfOrigin
         studios { edges { isMain node { id name } } }
         tags { name rank isAdult isMediaSpoiler isGeneralSpoiler }
 `;
@@ -1401,6 +1404,7 @@ const toExtras = (media: any): AnimeExtras => {
   return {
     studios: unique(edges.filter((e) => e.isMain).map((e) => e.node)),
     producers: unique(edges.filter((e) => !e.isMain).map((e) => e.node)),
+    country: media.countryOfOrigin ?? '',
     tags: (media.tags ?? [])
       .filter((t: any) => !t.isMediaSpoiler && !t.isGeneralSpoiler)
       .sort((a: any, b: any) => (b.rank ?? 0) - (a.rank ?? 0))

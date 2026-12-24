@@ -30,6 +30,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import DOMPurify from 'dompurify';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 
+import { countryName } from '../../../constants/anilist';
 import {
   deleteAnimeFromList,
   StudioRef,
@@ -415,6 +416,8 @@ export interface SearchFilter {
   season?: string;
   year?: number;
   studio?: StudioFilter;
+  /** country code: JP, CN, KR... */
+  country?: string;
 }
 
 /** opens the Search tab with this filter selected (App.tsx listens) */
@@ -573,6 +576,27 @@ export const AnimeModalRelease: React.FC<{
         }
       >
         {text}
+      </span>
+    </p>
+  );
+};
+
+/** "Country of origin: Japan" */
+export const AnimeModalCountry: React.FC<{
+  country?: string;
+  onSearch?: (filter: SearchFilter) => void;
+}> = ({ country, onSearch }) => {
+  if (!country) return null;
+  const name = countryName(country);
+  return (
+    <p className="additional-info">
+      {'Country of origin: '}
+      <span
+        className="info-link"
+        title={`Search anime from ${name}`}
+        onClick={() => onSearch?.({ country })}
+      >
+        {name}
       </span>
     </p>
   );

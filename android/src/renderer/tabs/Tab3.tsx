@@ -14,6 +14,8 @@ import Dots from 'react-activity/dist/Dots';
 import { useLocation } from 'react-router-dom';
 
 import {
+  COUNTRIES,
+  countryName,
   FORMATS,
   GENRES,
   RELEASE_STATUSES,
@@ -42,6 +44,11 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Cancelled',
 };
 const FORMAT_LABELS: Record<string, string> = { TV: 'TV' };
+/** countries with a chip of their own; go together with a format (donghua movies) */
+const COUNTRY_CHIPS = [
+  { value: 'CN', label: 'Donghua', title: 'Chinese anime' },
+  { value: 'KR', label: 'Hanguk aeni', title: '한국 애니: Korean anime' },
+];
 const SORT_OPTIONS = [
   { value: '', label: 'Best match' },
   ...SORTS.filter((s) => s.value !== ''),
@@ -70,6 +77,7 @@ const Tab3: React.FC = () => {
   // studios and producers: anime by any of them
   const [studios, setStudios] = useState<StudioFilter[]>([]);
   const [format, setFormat] = useState('');
+  const [country, setCountry] = useState('');
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState('');
   // AniList has no dub info: with "Dub" on, each result's dub count (the
@@ -89,8 +97,8 @@ const Tab3: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const panelCount =
-    genres.length + tags.length + studios.length + (season ? 1 : 0) + (year ? 1 : 0);
-  const anyFilter = panelCount > 0 || !!format || !!status || dubOnly;
+    genres.length + tags.length + studios.length + (season ? 1 : 0) + (year ? 1 : 0) + (country ? 1 : 0);
+  const anyFilter = panelCount > 0 || !!format || !!country || !!status || dubOnly;
   const isBrowsing = !title.trim() && !anyFilter;
 
   const getArgs = async () => {
@@ -115,6 +123,7 @@ const Tab3: React.FC = () => {
       season ? `season: ${season}` : '',
       /^\d{4}$/.test(year) ? `seasonYear: ${year}` : '',
       format && !hentaiOnly ? `format: ${format}` : '',
+      country ? `countryOfOrigin: ${country}` : '',
       status ? `status: ${status}` : '',
       effectiveSort ? `sort: ${effectiveSort}` : '',
       hentaiOnly ? 'isAdult: true' : showAdult ? '' : 'isAdult: false',
@@ -154,13 +163,14 @@ const Tab3: React.FC = () => {
   const location = useLocation();
   useEffect(() => {
     const filter = location.state as SearchFilter | null;
-    if (!filter || !(filter.genre || filter.tag || filter.season || filter.year || filter.studio)) return;
+    if (!filter || !(filter.genre || filter.tag || filter.season || filter.year || filter.studio || filter.country)) return;
     setTitle('');
     setSeason(filter.season ?? '');
     setYear(filter.year ? String(filter.year) : '');
     setStudios(filter.studio ? [filter.studio] : []);
     setDubOnly(false);
     setFormat('');
+    setCountry(filter.country ?? '');
     setStatus('');
     setSort('');
     setGenres(filter.genre ? [filter.genre] : []);
@@ -172,7 +182,7 @@ const Tab3: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(runSearch, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [title, genres, tags, season, year, studios, format, status, sort]);
+  }, [title, genres, tags, season, year, studios, format, country, status, sort]);
 
   // Ctrl+K (or /) jumps to the search bar
   useEffect(() => {
@@ -246,6 +256,7 @@ const Tab3: React.FC = () => {
     setYear('');
     setStudios([]);
     setFormat('');
+    setCountry('');
     setStatus('');
     setSort('');
     setDubOnly(false);
@@ -264,6 +275,9 @@ const Tab3: React.FC = () => {
   const pills: { key: string; label: string; remove: () => void }[] = [
     ...(format
       ? [{ key: 'format', label: labelOf(FORMATS, format), remove: () => setFormat('') }]
+      : []),
+    ...(country
+      ? [{ key: 'country', label: COUNTRY_CHIPS.find((c) => c.value === country)?.label ?? countryName(country), remove: () => setCountry('') }]
       : []),
     ...(status
       ? [{ key: 'status', label: STATUS_LABELS[status] ?? status, remove: () => setStatus('') }]
@@ -331,7 +345,13 @@ const Tab3: React.FC = () => {
           </div>
 
           <div className="quick-chips">
-            <button className={`chip${format === '' ? ' on' : ''}`} onClick={() => setFormat('')}>
+            <button
+              className={`chip${!format && !country ? ' on' : ''}`}
+              onClick={() => {
+                setFormat('');
+                setCountry('');
+              }}
+            >
               All
             </button>
             {formats.map((f) => (
@@ -341,6 +361,16 @@ const Tab3: React.FC = () => {
                 onClick={() => setFormat(format === f.value ? '' : f.value)}
               >
                 {FORMAT_LABELS[f.value] ?? f.label}
+              </button>
+            ))}
+            {COUNTRY_CHIPS.map((c) => (
+              <button
+                key={c.value}
+                className={`chip${country === c.value ? ' on' : ''}`}
+                onClick={() => setCountry(country === c.value ? '' : c.value)}
+                title={c.title}
+              >
+                {c.label}
               </button>
             ))}
             <span className="chip-divider" />
@@ -404,6 +434,20 @@ const Tab3: React.FC = () => {
                       value={year}
                       onChange={(event) => setYear(event.target.value.slice(0, 4))}
                     />
+                  </div>
+                </div>
+                <div className="filter-group">
+                  <h4>Country of origin</h4>
+                  <div className="chips">
+                    {COUNTRIES.map((c) => (
+                      <button
+                        key={c.value}
+                        className={`chip${country === c.value ? ' on' : ''}`}
+                        onClick={() => setCountry(country === c.value ? '' : c.value)}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
                 <div className="filter-group tag">

@@ -65,6 +65,7 @@ import {
   AnimeModalRating,
   AnimeModalGenres,
   AnimeModalRelease,
+  AnimeModalCountry,
   AnimeModalStudios,
   SearchFilter,
   AnimeModalOtherTitles,
@@ -755,6 +756,7 @@ const AnimeModal: React.FC<AnimeModalProps> = ({
                   <img className="page-cover" src={cover.extraLarge || cover.large} alt="" />
                 )}
                 <AnimeModalRelease media={listAnimeData.media} onSearch={searchFor} />
+                <AnimeModalCountry country={extras?.country} onSearch={searchFor} />
                 <AnimeModalStudios
                   label="Studios"
                   studios={extras?.studios ?? []}
