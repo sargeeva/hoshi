@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { FoundStudio, searchStudios } from '../../modules/anilist/anilistApi';
 import type { StudioFilter } from './modals/AnimeModalElements';
+import { useTopLayer } from './useTopLayer';
 
 /**
  * Studio / producer picker for the Search page: looks names up on AniList
@@ -19,6 +20,7 @@ const StudioPicker: React.FC<{
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useTopLayer(open, ref, { gap: 6, minWidth: 300 });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -106,7 +108,7 @@ const StudioPicker: React.FC<{
         </button>
       )}
       {open && (
-        <div className="tag-picker-panel">
+        <div className="tag-picker-panel" ref={panelRef}>
           {failed && <p className="tag-picker-empty">Couldn't search studios on AniList.</p>}
           {!failed && found === null && <p className="tag-picker-empty">Searching...</p>}
           {found?.length === 0 && <p className="tag-picker-empty">No studio matches "{query}".</p>}

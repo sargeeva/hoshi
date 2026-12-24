@@ -15,6 +15,7 @@ import AnimeSection from '../components/AnimeSection';
 import Heading from '../components/Heading';
 import Select from '../components/Select';
 import { ListStatusMenu } from '../components/ListStatusMenu';
+import { showOnTop } from '../components/useTopLayer';
 import { changeListStatus } from '../../modules/listActions';
 
 const STORE = new Store();
@@ -342,6 +343,7 @@ const FullList: React.FC = () => {
       {menu && (
         <div
           className="list-context-menu"
+          ref={showOnTop}
           style={{ left: menu.x, top: menu.y }}
           onMouseDown={(event) => event.stopPropagation()}
         >

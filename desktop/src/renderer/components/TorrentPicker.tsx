@@ -8,6 +8,7 @@ import {
   getTorrentStorage,
   isTorrentFailed,
   parseTorrentLink,
+  PASTED_TITLE,
   searchTorrents,
   TORRENT_PICK_EVENT,
   TorrentPickRequest,
@@ -36,6 +37,17 @@ const formatDate = (ms: number) => {
   if (days < 365) return `${Math.floor(days / 30)}mo ago`;
   return `${Math.floor(days / 365)}y ago`;
 };
+
+const meta = (r: TorrentResult) => (
+  <span className="torrent-picker-meta">
+    <span className={r.seeders > 0 ? 'seeds' : 'seeds none'}>▲ {r.seeders}</span>
+    <span>▼ {r.leechers}</span>
+    {r.size > 0 && <span>{formatSize(r.size)}</span>}
+    {r.date > 0 && <span>{formatDate(r.date)}</span>}
+    <span className={`acc ${r.accuracy}`}>{r.accuracy}</span>
+    <span className="ext">{r.extension}</span>
+  </span>
+);
 
 const TorrentPicker = () => {
   const [request, setRequest] = useState<TorrentPickRequest | null>(null);
@@ -119,13 +131,17 @@ const TorrentPicker = () => {
 
   if (!request) return null;
 
+  const { playing } = request;
+  const isPlaying = (r: TorrentResult) => !!playing?.hash && r.hash === playing.hash.toLowerCase();
+  const playingResult = results.find(isPlaying);
+
   const playMagnet = () => {
     const parsed = parseTorrentLink(magnet);
     if (!parsed) {
       setMagnetError('Paste a magnet link, a 40-character info hash or a link to a .torrent file.');
       return;
     }
-    close({ ...parsed, title: 'Pasted link', keep: canKeep ? keep : false });
+    close({ ...parsed, title: PASTED_TITLE, keep: canKeep ? keep : false });
   };
 
   const addRepo = async () => {
@@ -156,6 +172,17 @@ const TorrentPicker = () => {
         </div>
 
         {request.error && <p className="torrent-picker-error">{request.error}. Pick another one.</p>}
+
+        {playing && (
+          <div className="torrent-picker-now">
+            <span className="torrent-badge playing">Playing now</span>
+            <span className="torrent-picker-title">{playing.title}</span>
+            {playing.file && playing.file !== playing.title && (
+              <span className="torrent-picker-file">{playing.file}</span>
+            )}
+            {playingResult && meta(playingResult)}
+          </div>
+        )}
 
         <div className="torrent-picker-row">
           <input
@@ -250,10 +277,18 @@ const TorrentPicker = () => {
             shown.map((r) => (
               <button
                 key={r.hash}
-                className="torrent-picker-item"
-                onClick={() => close({ link: r.link, hash: r.hash, title: r.title, keep: canKeep ? keep : false })}
+                className={`torrent-picker-item ${isPlaying(r) ? 'playing' : ''}`}
+                // the one that's on just keeps playing
+                onClick={() =>
+                  close(
+                    isPlaying(r)
+                      ? null
+                      : { link: r.link, hash: r.hash, title: r.title, keep: canKeep ? keep : false },
+                  )
+                }
               >
                 <span className="torrent-picker-title">
+                  {isPlaying(r) && <span className="torrent-badge playing">Playing</span>}
                   {r.type === 'best' && <span className="torrent-badge best">Best</span>}
                   {r.type === 'batch' && <span className="torrent-badge">Batch</span>}
                   {isTorrentFailed(request.anilistId, request.episode, request.dubbed, r.hash) && (
@@ -261,14 +296,7 @@ const TorrentPicker = () => {
                   )}
                   {r.title || r.hash}
                 </span>
-                <span className="torrent-picker-meta">
-                  <span className={r.seeders > 0 ? 'seeds' : 'seeds none'}>▲ {r.seeders}</span>
-                  <span>▼ {r.leechers}</span>
-                  {r.size > 0 && <span>{formatSize(r.size)}</span>}
-                  {r.date > 0 && <span>{formatDate(r.date)}</span>}
-                  <span className={`acc ${r.accuracy}`}>{r.accuracy}</span>
-                  <span className="ext">{r.extension}</span>
-                </span>
+                {meta(r)}
               </button>
             ))}
         </div>

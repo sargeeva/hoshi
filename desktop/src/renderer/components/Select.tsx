@@ -4,6 +4,8 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React, { useEffect, useRef, useState } from 'react';
 
+import { useTopLayer } from './useTopLayer';
+
 type Value = any | null;
 
 interface Option {
@@ -54,6 +56,8 @@ export const Select: React.FC<SelectProps> = ({
   // const [selectedOption, setSelectedOption] = useState<Option>();
 
   const selectRef = useRef<HTMLDivElement>(null);
+  const grouped = options.some((option) => option.header);
+  const listRef = useTopLayer(isOpen, selectRef, { align: grouped ? 'right' : 'left' });
   let label: string = '';
 
   const handleSelect = (option: Option) => {
@@ -112,8 +116,8 @@ export const Select: React.FC<SelectProps> = ({
           <FontAwesomeIcon className="i" icon={faChevronDown} />
         </div>
       </div>
-      {isOpen && !options.some((option) => option.header) && (
-        <div className="options-group">
+      {isOpen && !grouped && (
+        <div className="options-group" ref={listRef}>
           {options.map((option) => (
             <div
               key={option.value}
@@ -126,8 +130,8 @@ export const Select: React.FC<SelectProps> = ({
         </div>
       )}
       {/* grouped lists (sources): one column per group, side by side */}
-      {isOpen && options.some((option) => option.header) && (
-        <div className="options-group columns">
+      {isOpen && grouped && (
+        <div className="options-group columns" ref={listRef}>
           {groupOptions(options).map((group, index) => (
             <div className="option-column" key={group.header?.value ?? index}>
               {group.header && (

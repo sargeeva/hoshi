@@ -15,9 +15,11 @@ const SourcePicker: React.FC<{
   listAnimeData: ListAnimeData;
   episode: number;
   current: string;
+  /** the torrent that's on */
+  torrentName?: string;
   onPick: (flag: string) => void;
   onClose: () => void;
-}> = ({ listAnimeData, episode, current, onPick, onClose }) => {
+}> = ({ listAnimeData, episode, current, torrentName, onPick, onClose }) => {
   const [options] = useState(getGroupedSourceOptions);
   // native sources can be checked: true / false, undefined while checking
   const [health, setHealth] = useState<Record<string, boolean | undefined>>({});
@@ -65,6 +67,12 @@ const SourcePicker: React.FC<{
             ✕
           </button>
         </div>
+        {torrentName && (
+          <div className="torrent-picker-now">
+            <span className="torrent-badge playing">Playing now</span>
+            <span className="torrent-picker-title">{torrentName}</span>
+          </div>
+        )}
         <div className="source-picker-groups">
           {groupOptions(options).map((group, index) => (
             <div key={group.header?.value ?? index}>

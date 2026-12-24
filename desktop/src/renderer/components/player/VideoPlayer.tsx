@@ -76,6 +76,7 @@ import MiniControls from './MiniControls';
 import SourcePicker from './SourcePicker';
 import {
   askForTorrent,
+  describePlayingTorrent,
   getPlayingTorrent,
   isTorrentStarting,
   setNextTorrent,
@@ -1765,6 +1766,7 @@ const VideoPlayer: React.FC<{
       anilistId: String(listAnimeRef.current.media.id),
       episode: episodeRef.current,
       dubbed: STORE.get('dubbed') as boolean,
+      playing: getPlaybackSource() === 'TORRENT' ? describePlayingTorrent() : null,
       onOtherSources: () => setShowSources(true),
     });
     if (choice) switchSource('TORRENT', choice);
@@ -2401,6 +2403,7 @@ const VideoPlayer: React.FC<{
             listAnimeData={listAnime}
             episode={episodeNumber}
             current={getPlaybackSource()}
+            torrentName={getPlaybackSource() === 'TORRENT' ? describePlayingTorrent()?.title : undefined}
             onClose={() => setShowSources(false)}
             onPick={(flag) => {
               setShowSources(false);

@@ -566,6 +566,9 @@ export const parseTorrentLink = (text: string): { link: string; hash: string } |
   return null;
 };
 
+/** the title of a choice made from a pasted link */
+export const PASTED_TITLE = 'Pasted link';
+
 export interface TorrentChoice {
   link: string;
   hash: string;
@@ -619,9 +622,19 @@ const torrentsLeft = (key: string) => {
 /** how many of this episode's torrents didn't start */
 const failedCount = (key: string) => (latest.get(key) ?? []).filter((r) => hasFailed(key, r.hash)).length;
 
-let playingTorrent: { key: string; hash: string; choice: TorrentChoice } | null = null;
+export interface PlayingTorrent {
+  title: string;
+  hash: string;
+  /** the video file inside it */
+  file: string;
+}
+
+let playingTorrent: { key: string; hash: string; choice: TorrentChoice; name: string; file: string } | null = null;
 /** the one that's on, to start the same one next time */
 export const getPlayingTorrent = (): TorrentChoice | null => playingTorrent?.choice ?? null;
+/** what to call the one that's on: a pasted link goes by the torrent's own name */
+export const describePlayingTorrent = (): PlayingTorrent | null =>
+  playingTorrent && { title: playingTorrent.name, hash: playingTorrent.hash, file: playingTorrent.file };
 /** the next lookup of this episode goes on down the list without asking */
 let goOn = '';
 
@@ -685,6 +698,8 @@ export interface TorrentPickRequest {
   dubbed: boolean;
   /** why the popup is back (the last pick failed) */
   error?: string;
+  /** the one that's on now, marked in the list */
+  playing?: PlayingTorrent | null;
   /** adds an "Other sources" button (opened from the player) */
   onOtherSources?: () => void;
   resolve: (choice: TorrentChoice | null) => void;
@@ -735,7 +750,14 @@ export default class TorrentAPI {
     if (mine !== search) throw new Error('stopped');
     await waitForVideo(played.url);
     if (mine !== search) throw new Error('stopped');
-    playingTorrent = { key, hash: choice.hash, choice };
+    const listed = choice.title && choice.title !== PASTED_TITLE ? choice.title : '';
+    playingTorrent = {
+      key,
+      hash: choice.hash,
+      choice,
+      name: listed || played.torrentName || played.name || choice.title || choice.hash,
+      file: played.name ?? '',
+    };
     failedTorrents.delete(failedKey(key, choice.hash));
     return this.toSources(played, choice.title ?? played.torrentName);
   };

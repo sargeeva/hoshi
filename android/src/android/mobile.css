@@ -276,9 +276,9 @@ body.android nav.main {
   }
 
   body.android .anime-page .episodes-options .season-select .options-group {
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: 55vh !important;
+    width: var(--anchor-width, 100%) !important;
+    max-width: var(--anchor-width, 100%) !important;
+    max-height: 55vh;
     box-sizing: border-box;
   }
 

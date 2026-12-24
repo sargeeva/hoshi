@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { changeListStatus, LIST_STATUSES, statusLabel } from '../../modules/listActions';
 import { Media, MediaListStatus } from '../../types/anilistGraphQLTypes';
+import { useTopLayer } from './useTopLayer';
 
 /** the list of statuses (check on the current one) plus Remove */
 export const ListStatusMenu: React.FC<{
@@ -54,6 +55,7 @@ export const ListStatusButton: React.FC<{
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const popupRef = useTopLayer(open, ref, { gap: 8 });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -87,7 +89,7 @@ export const ListStatusButton: React.FC<{
         {status && <span className="list-status-label">{statusLabel(status)}</span>}
       </button>
       {open && (
-        <div className="list-status-popup">
+        <div className="list-status-popup" ref={popupRef}>
           <ListStatusMenu
             current={status}
             title={status ? 'Move to' : 'Add to'}

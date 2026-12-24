@@ -57,6 +57,7 @@ import { ListStatusButton } from '../ListStatusMenu';
 import { getRating, setRating } from '../../../modules/ratings';
 import { getGroupedSourceOptions, getSourceOptions } from '../../tabs/Tab4';
 import { groupOptions } from '../Select';
+import { useTopLayer } from '../useTopLayer';
 import { checkNativeSources, getSourceHealth } from '../../../modules/providers/fallback';
 import { getSourceCategory } from '../../../modules/providers/custom';
 import { stat } from 'fs';
@@ -180,6 +181,7 @@ export const SourceSelect: React.FC<{
   const [current, setCurrent] = useState<string>(store.get('source_flag') as string);
   const [open, setOpen] = useState<boolean>(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useTopLayer(open, ref, { gap: 8 });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -228,6 +230,7 @@ export const SourceSelect: React.FC<{
       {open && (
         <div
           className="audio-select-menu source-columns"
+          ref={menuRef}
           onClick={(event) => event.stopPropagation()}
         >
           {groupOptions(options).map((group, index) => (
@@ -286,6 +289,7 @@ export const AudioSelect: React.FC<{ listAnimeData: ListAnimeData }> = ({
   const [dubbed, setDubbed] = useState<boolean>(store.get('dubbed') as boolean);
   const [open, setOpen] = useState<boolean>(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useTopLayer(open, ref, { gap: 8 });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -325,7 +329,7 @@ export const AudioSelect: React.FC<{ listAnimeData: ListAnimeData }> = ({
         <FontAwesomeIcon className="chevron" icon={open ? faChevronUp : faChevronDown} />
       </button>
       {open && (
-        <div className="audio-select-menu" onClick={(event) => event.stopPropagation()}>
+        <div className="audio-select-menu" ref={menuRef} onClick={(event) => event.stopPropagation()}>
           <button className={!dubbed ? 'active' : ''} onClick={() => choose(false)}>
             <FontAwesomeIcon icon={faClosedCaptioning} />
             <span>{label(false)}</span>

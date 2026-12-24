@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AniListTag, getAniListTags } from '../../modules/anilistTags';
+import { useTopLayer } from './useTopLayer';
 
 /**
  * Searchable AniList tag picker for the Search page: type to filter,
@@ -18,6 +19,7 @@ const TagPicker: React.FC<{
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useTopLayer(open, ref, { gap: 6, minWidth: 300 });
 
   useEffect(() => {
     let cancelled = false;
@@ -105,7 +107,7 @@ const TagPicker: React.FC<{
         </button>
       )}
       {open && (
-        <div className="tag-picker-panel">
+        <div className="tag-picker-panel" ref={panelRef}>
           {tags !== null && tags.length === 0 && (
             <p className="tag-picker-empty">Couldn't load tags from AniList.</p>
           )}
