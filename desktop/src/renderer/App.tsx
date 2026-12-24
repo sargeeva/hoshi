@@ -1,4 +1,4 @@
-import { continueWatching, lastWatched } from '../modules/continueWatching';
+import { continueWatching } from '../modules/continueWatching';
 import { installDragScroll } from '../modules/dragScroll';
 import '..//styles/components.css';
 import { mirrorActive, startListMirror } from '../modules/listMirror';
@@ -39,6 +39,7 @@ import {
   getLocalEntry,
   getLocalListAnime,
   hasLocalList,
+  listChangedAt,
 } from '../modules/localList';
 import Tab1 from './tabs/Tab1';
 import Tab2 from './tabs/Tab2';
@@ -170,8 +171,6 @@ export default function App() {
 
     let result: ListAnimeData[] = [];
 
-    const sortNewest = (a: ListAnimeData, b: ListAnimeData) => lastWatched(b) - lastWatched(a);
-
     if (logged && mirrorActive()) {
       // local copy of the AniList list
       result = withoutHentai(continueWatching(getLocalListAnime('CURRENT', 'REPEATING', 'PAUSED', 'COMPLETED')));
@@ -189,6 +188,7 @@ export default function App() {
           return local
             ? {
                 ...item,
+                updatedAt: listChangedAt(local),
                 progress: local.progress,
                 media: {
                   ...item.media,
@@ -230,10 +230,9 @@ export default function App() {
     } else if (historyAvailable) {
       setHasHistory(true);
       result = Object.values(entries)
-        .map((value) => value.data)
-        .sort(sortNewest);
-      result = withoutHentai(result);
-    setCurrentListAnime(result);
+        .map((value) => value.data);
+      result = withoutHentai(continueWatching(result));
+      setCurrentListAnime(result);
       updateRecommended(result);
       return;
     }
@@ -241,11 +240,10 @@ export default function App() {
     if (result.length === 0 && historyAvailable) {
       setHasHistory(true);
       result = Object.values(entries)
-        .map((value) => value.data)
-        .sort(sortNewest);
+        .map((value) => value.data);
 
-      result = withoutHentai(result);
-    setCurrentListAnime(result);
+      result = withoutHentai(continueWatching(result));
+      setCurrentListAnime(result);
       updateRecommended(result);
       return;
     }

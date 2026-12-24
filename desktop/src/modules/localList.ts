@@ -144,7 +144,12 @@ const anilistQuery = async (query: string, variables: any): Promise<any> => {
   throw new Error('AniList is rate limiting requests. Try again in a minute.');
 };
 
-const toListAnimeData = (entry: LocalListEntry): ListAnimeData => ({
+/** when an entry last changed; a MyAnimeList import doesn't come with real dates */
+export const listChangedAt = (entry: LocalListEntry, list = getLocalList()) =>
+  list?.source.startsWith('mal') && entry.updatedAt <= list.importedAt ? undefined : entry.updatedAt;
+
+const toListAnimeData = (entry: LocalListEntry, list: LocalList): ListAnimeData => ({
+  updatedAt: listChangedAt(entry, list),
   id: entry.media.id ?? null,
   mediaId: entry.media.id ?? null,
   progress: entry.progress,
@@ -169,7 +174,7 @@ export const getLocalListAnime = (
   return Object.values(list.entries)
     .filter((e) => statuses.length === 0 || statuses.includes(e.status))
     .sort((a, b) => b.updatedAt - a.updatedAt)
-    .map(toListAnimeData);
+    .map((entry) => toListAnimeData(entry, list));
 };
 
 /** the local list entry for an anime, if it is on the list */

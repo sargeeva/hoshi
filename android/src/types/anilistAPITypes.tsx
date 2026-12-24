@@ -15,6 +15,8 @@ export type AnimeData = {
 }
 
 export type ListAnimeData = {
+  /** when its list entry last changed (ms), if known */
+  updatedAt?: number;
   id: number | null
   mediaId: number | null
   progress?: number | null

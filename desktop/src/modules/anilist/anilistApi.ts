@@ -409,6 +409,7 @@ export const getViewerLists = async (
                           id
                           mediaId
                           progress
+                          updatedAt
                           media {
                               ${MEDIA_DATA}
                           }
@@ -437,7 +438,11 @@ export const getViewerLists = async (
   ? []
   : (respData.data.MediaListCollection.lists as Array<any>);
 
-  return lists.map(value => value.entries).flat();
+  // AniList's dates are in seconds
+  return lists
+    .map(value => value.entries)
+    .flat()
+    .map((entry: any) => ({ ...entry, updatedAt: (entry.updatedAt ?? 0) * 1000 || undefined }));
 };
 
 /**
