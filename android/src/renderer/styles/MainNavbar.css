@@ -1,0 +1,121 @@
+nav.main {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  padding: 10px;
+  /* frosted glass: content scrolls by underneath as soft colour */
+  background-color: rgba(var(--color-0-rgb), 0.5);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 15px 0;
+  left: 50%;
+  transform: translate(-50%, 0);
+  border-radius: 9999999px;
+  z-index: 15;
+  box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+}
+
+nav.main ul {
+  display: flex;
+  /* align-items: center; */
+  list-style-type: none;
+  padding-left: 0;
+  gap: 5px;
+}
+
+nav.main ul li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e3e5ec;
+  cursor: pointer;
+  font-weight: var(--font-weight);
+  transition: var(--transition);
+  will-change: transform;
+}
+
+nav.main ul img {
+  width: 35px;
+  height: 35px;
+  border-radius: 99999999px;
+}
+
+nav.main ul .separe {
+  width: 6px;
+  height: 6px;
+  margin: auto 10px;
+  background-color: var(--font-3);
+  filter: brightness(0.5);
+  border-radius: var(--border-radius);
+}
+
+/* toggler for login icon or user avatar */
+
+nav.main ul li.active {
+  color: var(--color-important);
+}
+
+nav.main ul li.active .i-wrapper {
+  background-color: rgba(var(--color-important-rgb), 0.18);
+}
+
+/* keeps icons readable over bright artwork behind the glass */
+nav.main ul li .i-wrapper .i {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+nav.main ul li:hover {
+  transform: scale(1.2);
+}
+
+nav.main ul li:active {
+  transform: scale(1);
+}
+
+nav.main ul li:hover:not(li.active) {
+  color: #ffffff;
+}
+
+nav.main ul .i-wrapper,
+nav.main ul .img-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 100%;
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+nav.main ul li .i-wrapper.nav-user {
+  background-color: transparent;
+}
+
+/* the AniList avatar: an icon-sized circle, cropped (never stretched) */
+nav.main ul .img-wrapper img {
+  width: 30px;
+  height: 30px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+nav.main ul .img-wrapper:hover {
+  transform: scale(1.2);
+}
+
+nav.main ul .img-wrapper:active {
+  transform: scale(1);
+}
+
+nav.main ul li .i-wrapper .i {
+  font-size: 1.4rem;
+}
+
+nav.main ul li span {
+  display: none;
+  font-size: 1.2rem;
+}

@@ -1,0 +1,13 @@
+{
+  "appId": "app.hoshi.android",
+  "appName": "Hoshi",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}

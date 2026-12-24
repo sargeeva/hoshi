@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hoshi</string>
+    <string name="title_activity_main">Hoshi</string>
+    <string name="package_name">app.hoshi.android</string>
+    <string name="custom_url_scheme">app.hoshi.android</string>
+</resources>

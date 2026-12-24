@@ -1,0 +1,127 @@
+package app.hoshi.android;
+
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.util.Log;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.ServerSocket;
+import java.net.URL;
+import java.security.SecureRandom;
+
+/**
+ * The torrent engine: the desktop app's torrent-worker.mjs (bundled to
+ * assets/nodejs-project/main.mjs) running on Node.js inside the app.
+ * The page talks to it over HTTP on 127.0.0.1 with a per-launch token.
+ * Node can only start once per process, so it stays up until the app ends.
+ */
+@CapacitorPlugin(name = "NodeEngine")
+public class NodeEnginePlugin extends Plugin {
+    private static final String TAG = "HoshiEngine";
+
+    static {
+        System.loadLibrary("node");
+        System.loadLibrary("hoshi-node");
+    }
+
+    private static native int startNode(String[] arguments);
+
+    private static int port = 0;
+    private static String token = null;
+    private static boolean started = false;
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        new Thread(() -> {
+            try {
+                synchronized (NodeEnginePlugin.class) {
+                    if (!started) launch(getContext());
+                }
+                waitUntilReady(30000);
+                JSObject result = new JSObject();
+                result.put("port", port);
+                result.put("token", token);
+                call.resolve(result);
+            } catch (Exception error) {
+                Log.e(TAG, "engine start failed", error);
+                call.reject("The torrent engine didn't start: " + error.getMessage());
+            }
+        }).start();
+    }
+
+    private static void launch(Context context) throws Exception {
+        File project = new File(context.getFilesDir(), "nodejs-project");
+        File script = new File(project, "main.mjs");
+        copyAssetIfNewer(context, "nodejs-project/main.mjs", script);
+        File tmp = new File(context.getCacheDir(), "engine");
+        tmp.mkdirs();
+
+        try (ServerSocket probe = new ServerSocket(0)) {
+            port = probe.getLocalPort();
+        }
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : bytes) hex.append(String.format("%02x", b));
+        token = hex.toString();
+
+        String[] arguments = {
+            "node",
+            script.getAbsolutePath(),
+            "--control-port=" + port,
+            "--token=" + token,
+            "--tmp=" + tmp.getAbsolutePath()
+        };
+        started = true;
+        // node needs a big stack
+        Thread thread = new Thread(null, () -> {
+            int code = startNode(arguments);
+            Log.e(TAG, "node exited with " + code);
+            started = false;
+        }, "hoshi-node", 8 * 1024 * 1024);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void waitUntilReady(long timeout) throws Exception {
+        long until = System.currentTimeMillis() + timeout;
+        while (System.currentTimeMillis() < until) {
+            try {
+                HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/ping").openConnection();
+                connection.setConnectTimeout(500);
+                connection.setReadTimeout(1000);
+                if (connection.getResponseCode() == 200) return;
+            } catch (Exception notYet) {
+                // still starting
+            }
+            Thread.sleep(250);
+        }
+        throw new Exception("no answer after " + (timeout / 1000) + " s");
+    }
+
+    /** copies the bundled engine on first run and after app updates */
+    private static void copyAssetIfNewer(Context context, String asset, File target) throws Exception {
+        PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+        File stamp = new File(target.getParentFile(), ".installed-" + info.lastUpdateTime);
+        if (target.exists() && stamp.exists()) return;
+        target.getParentFile().mkdirs();
+        File[] old = target.getParentFile().listFiles((dir, name) -> name.startsWith(".installed-"));
+        if (old != null) for (File f : old) f.delete();
+        try (InputStream in = context.getAssets().open(asset); OutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+        }
+        stamp.createNewFile();
+    }
+}

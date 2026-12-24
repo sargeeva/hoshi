@@ -1,0 +1,773 @@
+/*
+ * Phone layout. The shared desktop styles are written for a big window;
+ * these rules (only in the Android app) fit them to a phone screen.
+ * --top / --bottom are the status bar and gesture bar heights.
+ */
+
+body.android {
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  :root {
+    font-size: 13px !important;
+  }
+
+  /* ---------- page frame ---------- */
+  body.android .body-container {
+    padding-top: var(--top) !important;
+  }
+
+  body.android .main-container {
+    padding: 12px 14px calc(96px + var(--bottom)) !important;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  body.android main {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  /* ---------- bottom navigation ---------- */
+  body.android nav.main {
+    width: calc(100% - 20px);
+    max-width: 480px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    margin: 0 0 calc(8px + var(--bottom)) 0;
+    justify-content: center;
+  }
+
+  body.android nav.main ul {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+    margin: 0;
+  }
+
+  body.android nav.main ul li .i-wrapper,
+  body.android nav.main ul .img-wrapper {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  body.android nav.main ul .img-wrapper img {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* ---------- rows of covers ---------- */
+  body.android main section .anime-list .anime-entry,
+  body.android .anime-entry {
+    width: 132px !important;
+    min-width: 132px;
+  }
+
+  body.android main section .anime-list .anime-entry .anime-cover,
+  body.android main section .anime-list .anime-entry .anime-cover img,
+  body.android .anime-entry .anime-cover,
+  body.android .anime-entry .anime-cover img {
+    width: 132px !important;
+    height: 188px !important;
+  }
+
+  body.android main section .anime-list {
+    gap: 10px !important;
+  }
+
+  /* row arrows: swipe instead */
+  body.android main section .anime-list-scroller,
+  body.android main button#featured-scroll-left,
+  body.android main button#featured-scroll-right {
+    display: none !important;
+  }
+
+  /* ---------- show page ---------- */
+  body.android .modal-page-wrapper {
+    padding: 0 !important;
+    align-items: flex-start !important;
+  }
+
+  /* the page itself is the scroll area: it must keep the screen height */
+  body.android .anime-page {
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Android draws a grey play icon over a video that hasn't started;
+     keep the trailer hidden (over the banner) until it actually plays */
+  body.android .anime-page .trailer-wrapper:not(.show-opacity) {
+    visibility: hidden;
+  }
+
+  body.android .anime-page .content-wrapper {
+    width: 100% !important;
+    max-width: 100vw;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding-bottom: calc(24px + var(--bottom)) !important;
+  }
+
+  body.android .anime-page .up,
+  body.android .anime-page .trailer-wrapper {
+    height: 34vh !important;
+  }
+
+  body.android .anime-page .exit {
+    top: calc(10px + var(--top)) !important;
+    right: 12px !important;
+  }
+
+  body.android .anime-page .watch-buttons {
+    left: 12px !important;
+    right: 12px;
+    bottom: 12px !important;
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  body.android .anime-page .content {
+    flex-direction: column !important;
+    padding: 16px 14px 0 !important;
+    gap: 14px;
+  }
+
+  body.android .anime-page .content .left,
+  body.android .anime-page .content .right {
+    width: 100% !important;
+  }
+
+  body.android .anime-page .content .left h1.title {
+    font-size: 1.9rem !important;
+  }
+
+  body.android .anime-page .content .info {
+    flex-wrap: wrap;
+    gap: 12px !important;
+  }
+
+  body.android .anime-page .episodes-section,
+  body.android .anime-page section {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  /* episodes: small thumbnail on the left, title and description beside it */
+  body.android .anime-page .episodes-section .episode-entry {
+    height: auto !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+    gap: 12px !important;
+    align-items: flex-start;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .image {
+    min-width: 0 !important;
+    width: 42% !important;
+    flex: 0 0 42%;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .image img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .episode-content {
+    flex: 1;
+    min-width: 0;
+    gap: 4px !important;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .title {
+    font-size: 1.05rem !important;
+    white-space: normal !important;
+    line-height: 1.3;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .description {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.95rem !important;
+    height: auto !important;
+  }
+
+  body.android .anime-page .episodes-options {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  body.android .anime-page .source-select .audio-select-menu.source-columns {
+    flex-direction: column !important;
+    max-height: 60vh !important;
+  }
+
+  body.android .audio-select-menu {
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  /* small dialogs (source search etc.) */
+  body.android .modal-page-wrapper .sizeable-content {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    margin-top: calc(10px + var(--top));
+    box-sizing: border-box;
+  }
+
+  /* ---------- player ---------- */
+  body.android .container .up-controls .dropdown {
+    width: min(400px, calc(100vw - 20px)) !important;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+  }
+
+  body.android .up-controls .other-episodes-content .dropdown {
+    width: calc(100vw - 20px) !important;
+  }
+
+  body.android .embed-player .embed-topbar {
+    padding-top: var(--top);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  body.android .anime-page .episodes-section .episode-entry .episode-content {
+    padding-right: 6px;
+    box-sizing: border-box;
+  }
+
+  body.android .anime-page .episodes-section .episode-entry .info {
+    flex-wrap: wrap;
+    gap: 4px 14px !important;
+  }
+}
+
+/* frosted navbar: the build keeps only the Safari (-webkit-) blur from the
+   shared styles, which Android ignores, so set the standard one here */
+body.android nav.main {
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* season / OVA / special picker: own full-width row, long titles wrap */
+@media (max-width: 900px), (max-height: 520px) {
+  body.android .anime-page .episodes-section .episodes-options {
+    width: 100% !important;
+    margin: 0 0 10px 0 !important;
+  }
+
+  body.android .anime-page .episodes-options .season-select {
+    flex: 1 1 100%;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.android .anime-page .episodes-options .season-select .options-group {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 55vh !important;
+    box-sizing: border-box;
+  }
+
+  body.android .anime-page .episodes-options .season-select .option {
+    white-space: normal !important;
+    line-height: 1.35;
+  }
+}
+
+/* ---------- player on a phone (landscape: short screen) ---------- */
+@media (max-height: 520px), (max-width: 900px) {
+  body.android .container .up-controls,
+  body.android .container .mid-controls,
+  body.android .container .bottom-controls {
+    width: calc(100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    margin: 0 calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px));
+    height: 52px;
+  }
+
+  body.android .container .up-controls {
+    top: 8px;
+  }
+
+  body.android .container .bottom-controls {
+    bottom: 6px;
+    gap: 12px;
+  }
+
+  body.android .container .mid-controls {
+    top: calc(50% - 26px);
+    gap: 56px;
+  }
+
+  /* title and episode */
+  body.android .up-controls .left,
+  body.android .up-controls .right {
+    margin-top: 0;
+  }
+
+  body.android .up-controls .info .title {
+    font-size: 0.95rem;
+  }
+
+  body.android .up-controls .info .back {
+    font-size: 1.35rem;
+  }
+
+  body.android .up-controls .info .title,
+  body.android .up-controls .info .back {
+    max-width: calc(100vw - 330px);
+  }
+
+  /* top-right buttons */
+  body.android .up-controls .right {
+    gap: 18px;
+  }
+
+  body.android .up-controls .right .b-player,
+  body.android .up-controls .right .b-player .i {
+    font-size: 1.35rem !important;
+  }
+
+  /* play / skip in the middle */
+  body.android .mid-controls .b-player {
+    font-size: 2.8rem;
+  }
+
+  body.android .mid-controls .play-pause-center {
+    width: 52px;
+  }
+
+  /* time and seek bar */
+  body.android .bottom-controls .current-time,
+  body.android .bottom-controls .video-duration {
+    font-size: 1rem;
+  }
+
+  body.android .skip-button {
+    bottom: 56px;
+  }
+
+  /* desktop hover hints: no hover on a touchscreen */
+  body.android .container .tooltip-text {
+    display: none !important;
+  }
+
+  /* menus (settings, episodes): fit the short screen and scroll */
+  body.android .container .up-controls .dropdown {
+    top: 44px;
+    width: min(380px, 62vw) !important;
+    max-height: calc(100vh - 70px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  body.android .container .up-controls .other-episodes-content .dropdown {
+    width: min(560px, 80vw) !important;
+  }
+
+  /* "You are watching" screen is for idle desktops */
+  body.android .container .pause-info {
+    display: none !important;
+  }
+
+  /* invisible controls must not catch taps (a tap brings them back) */
+  body.android .container:not(.show-controls) .shadow-controls * {
+    pointer-events: none !important;
+  }
+}
+
+@media (max-height: 520px), (max-width: 900px) {
+  /* settings menu: compact rows */
+  body.android .up-controls .settings-content .dropdown li {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 0.95rem;
+  }
+
+  body.android .up-controls .settings-content .dropdown li .i.label {
+    width: 20px;
+    margin-right: 6px;
+  }
+
+  body.android .up-controls .settings-content .dropdown .custom-select {
+    font-size: 0.9rem;
+  }
+
+  /* subtitles: move up out of the way while the controls are showing */
+  body.android .container video::-webkit-media-text-track-container {
+    transition: transform 0.3s;
+  }
+
+  body.android .container.show-controls video::-webkit-media-text-track-container {
+    transform: translateY(-56px);
+  }
+}
+
+/* player menu: an open list (subtitles, quality, speed...) pops up as a
+   centred picker over the menu instead of hiding behind the rows below */
+@media (max-height: 520px), (max-width: 900px) {
+  body.android .up-controls .settings-content .dropdown .custom-select.open-radius .options-group {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translate(-50%, -50%);
+    width: min(340px, 80vw) !important;
+    min-width: 0 !important;
+    max-height: 78vh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    border-radius: 14px !important;
+    background-color: var(--color-2);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55), 0 12px 40px rgba(0, 0, 0, 0.6) !important;
+    z-index: 3000 !important;
+  }
+
+  body.android .up-controls .settings-content .dropdown .custom-select.open-radius .option {
+    padding: 12px 18px !important;
+    font-size: 1rem;
+    white-space: normal;
+  }
+}
+
+@media (max-height: 520px), (max-width: 900px) {
+  /* the open list's row must sit above the other rows' boxes */
+  body.android .up-controls .settings-content .dropdown .custom-select.open-radius {
+    z-index: 3000 !important;
+  }
+}
+
+@media (max-height: 520px), (max-width: 900px) {
+  /* player menu: more room between rows, smaller boxes, arrow clear of text */
+  body.android .up-controls .settings-content .dropdown {
+    padding: 6px 0;
+  }
+
+  body.android .up-controls .settings-content .dropdown li {
+    height: 50px;
+  }
+
+  body.android .up-controls .settings-content .dropdown li .custom-select {
+    height: 34px;
+  }
+
+  body.android .up-controls .settings-content .dropdown li .custom-select > .label {
+    padding: 6px 32px 6px 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  body.android .up-controls .settings-content .dropdown li .custom-select > .label .chevron {
+    top: 50%;
+    margin-top: -8px;
+    right: 10px;
+  }
+}
+
+/* ---------- landscape phone ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  /* keep clear of the navigation bar / camera cut-out at the sides */
+  body.android .main-container {
+    padding-left: calc(14px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+  }
+
+  body.android .anime-page .content-wrapper {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    box-sizing: border-box;
+  }
+
+  body.android .anime-page .exit {
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+  }
+
+  /* banner: a bigger share of a short screen */
+  body.android .anime-page .up,
+  body.android .anime-page .trailer-wrapper {
+    height: 62vh !important;
+  }
+
+  /* title / info left, details right */
+  body.android .anime-page .content {
+    flex-direction: row !important;
+    gap: 24px;
+  }
+
+  body.android .anime-page .content .left {
+    width: 58% !important;
+  }
+
+  body.android .anime-page .content .right {
+    width: 42% !important;
+  }
+
+  body.android nav.main {
+    margin-bottom: calc(6px + var(--bottom)) !important;
+  }
+}
+
+/* status bar strip: content scrolling up shows as a soft blur behind the
+   clock and icons, not as text running into them (0 high in the player,
+   where the bars are hidden) */
+body.android::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--top);
+  background-color: rgba(var(--color-0-rgb), 0.82);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+  z-index: 99999;
+}
+
+/* rows of covers (Continue Watching, Trending...): drag / swipe sideways.
+   On desktop: arrow buttons, or dragging with the mouse (dragScroll.ts). */
+body.android section .anime-list-wrapper {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-behavior: auto !important;
+  scroll-snap-type: x proximity !important;
+  scrollbar-width: none;
+  padding: 12px 14px !important;
+  margin: -12px -14px !important;
+  scroll-padding-left: 14px;
+}
+
+body.android section .anime-list-wrapper::-webkit-scrollbar {
+  display: none;
+}
+
+body.android section .anime-list .anime-entry {
+  scroll-snap-align: start;
+}
+
+/* ---------- pages other than home ---------- */
+@media (max-width: 900px), (max-height: 520px) {
+  /* the frame was screen height + status bar padding, which pushed the
+     whole page up and clipped the titles */
+  body.android .body-container {
+    box-sizing: border-box !important;
+    scrollbar-width: none;
+  }
+  body.android .body-container::-webkit-scrollbar { display: none; }
+
+  body.android .main-container h1.heading {
+    margin: 4px 0 18px !important;
+    font-size: 2rem !important;
+  }
+
+  /* grids of covers (Library, Recently Aired, Search): fill the width */
+  body.android .entries-container {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)) !important;
+    gap: 16px 10px !important;
+    justify-items: stretch;
+  }
+  body.android .entries-container .full-list-item { width: auto !important; min-width: 0; }
+  body.android .entries-container .anime-entry {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  body.android .entries-container .anime-entry .anime-cover,
+  body.android .entries-container .anime-entry .anime-cover img {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 132 / 188;
+  }
+  body.android .entries-container .full-list-meta { width: auto !important; }
+
+  /* card text: year / format on one tidy line */
+  body.android .anime-entry .anime-info {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 0.85rem;
+  }
+  body.android .anime-entry .anime-info > div { white-space: nowrap; }
+  body.android .anime-entry .anime-title { font-size: 1rem; }
+
+  /* Library controls */
+  body.android .full-list-controls {
+    width: 100% !important;
+    flex-wrap: wrap;
+  }
+  body.android .full-list-controls .full-list-filter { flex: 1 1 160px; min-width: 0; width: auto !important; }
+  body.android .full-list-controls > :not(.full-list-filter) { flex: 0 1 auto; max-width: 100%; }
+
+  /* Search: bar and Filters button fit side by side */
+  body.android .search-v2 .search-top { gap: 8px !important; width: 100%; }
+  body.android .search-v2 .search-bar { flex: 1 1 auto; min-width: 0 !important; width: auto !important; }
+  body.android .search-v2 .search-bar input { min-width: 0; }
+  body.android .search-v2 .search-bar .kbd { display: none !important; }
+  body.android .search-v2 .filters-toggle { flex: 0 0 auto; padding-left: 12px !important; padding-right: 12px !important; }
+  body.android .search-v2 .results-bar { flex-wrap: wrap; gap: 8px; }
+
+  /* keyboard open: the floating bar would sit on top of it */
+  body.android:has(input:focus, textarea:focus) nav.main { display: none !important; }
+
+  /* Calendar, month: just the date and how many episodes; tap a day for the list */
+  body.android .calendar-grid { gap: 4px !important; }
+  body.android .calendar-grid.month .calendar-day {
+    min-height: 54px !important;
+    padding: 5px 4px !important;
+    gap: 2px;
+    align-items: center;
+  }
+  body.android .calendar-grid.month .calendar-date {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 1rem;
+  }
+  body.android .calendar-grid.month .calendar-count { margin: 0 !important; }
+  body.android .calendar-grid.month .calendar-day-items { display: none !important; }
+  body.android .calendar-dayname { padding: 4px 0 !important; text-align: center; font-size: 0.75rem; }
+
+  /* Calendar, week: one day under another, with full titles */
+  body.android .calendar-grid.week { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+  body.android .calendar-grid.week .calendar-day { min-height: 0 !important; padding: 10px !important; }
+  body.android .calendar-grid.week .calendar-date { font-size: 1.1rem; }
+  body.android .calendar-grid.week .calendar-day-items {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 6px;
+  }
+  body.android .calendar-item-title { font-size: 0.95rem !important; }
+  body.android .calendar-item-meta { font-size: 0.85rem !important; }
+  body.android .calendar-toolbar { flex-wrap: wrap; gap: 10px; }
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  /* card: the fixed desktop height let the Library "Ep x / y" line overlap */
+  body.android .entries-container .anime-entry { height: auto !important; }
+  body.android .anime-entry .anime-info {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    gap: 8px !important;
+    height: auto !important;
+    font-size: 0.82rem !important;
+  }
+  body.android .anime-entry .anime-info > div {
+    width: auto !important;
+    height: auto !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.android .anime-entry .anime-info .episodes .i { display: none; }
+}
+
+/* player open: the status bar strip covered the top controls in portrait */
+body.android:has(.container:not(.mini) video#video)::after { display: none !important; }
+
+@media (orientation: portrait) {
+  /* keep the top controls clear of the camera cutout */
+  body.android .container .up-controls {
+    top: max(8px, var(--top)) !important;
+  }
+}
+
+/* no scrollbars on the phone (a grey bar showed beside the player) */
+body.android *::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+
+/* seek bar: a finger-sized grab area (the bar itself stays thin) */
+body.android .container .video-timeline {
+  height: 36px;
+  touch-action: none;
+}
+body.android .container .video-timeline .progress-area {
+  height: 5px;
+}
+body.android .container .video-timeline.is-dragging .progress-area {
+  height: 10px;
+}
+
+/* ---------- miniplayer (MiniPlayer.css): above the bottom navigation ---------- */
+body.android {
+  --mini-width: clamp(200px, 56vw, 300px);
+  --mini-height: calc(var(--mini-width) * 9 / 16);
+}
+
+body.android .container.mini,
+body.android .embed-player.mini {
+  top: calc(100vh - var(--mini-height) - var(--bottom) - 80px);
+  left: calc(100vw - var(--mini-width) - 10px - env(safe-area-inset-right, 0px));
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  body.android {
+    --mini-width: 230px;
+  }
+}
+
+/* no hovering on a phone: its buttons always show */
+body.android .mini-controls .mini-top,
+body.android .mini-controls button.mini-play {
+  opacity: 1;
+}
+
+body.android .mini-controls .mini-top {
+  gap: 0;
+  padding: 0 0 12px 10px;
+}
+
+body.android .mini-controls .mini-title span { font-size: 12px; }
+body.android .mini-controls .mini-title small { font-size: 11px; }
+body.android .mini-controls .mini-error { padding: 24px 12px 0; font-size: 12px; }
+
+body.android .mini-controls button {
+  width: 44px;
+  height: 44px;
+}
+
+/* a tap on the picture opens it again */
+body.android .mini-controls:not(.embed) button[title='Back to the player'] {
+  display: none;
+}
+
+/* room to scroll the last rows out from under it */
+body.android:has(.container.mini) .main-container {
+  padding-bottom: calc(110px + var(--mini-height) + var(--bottom)) !important;
+}
+
+body.android:has(.container.mini) .anime-page .content-wrapper {
+  padding-bottom: calc(100px + var(--mini-height) + var(--bottom)) !important;
+}
+
+/* miniplayer tucked off the side: a finger-sized strip */
+body.android .mini-controls.tucked .mini-pull {
+  width: 48px;
+  height: 100%;
+}
+
+/* ---------- discussions on an anime's page ---------- */
+body.android .anime-page .page-tabs { margin: 0 14px 5px; }
+body.android .discussions { padding: 0 14px 20px; }
+body.android .discussions .thread-row { padding: 12px; }
+body.android .discussions-bar .thread-back,
+body.android .discussions-bar a { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; }
+body.android .forum-comment { padding: 11px 12px; }
+body.android .forum-comment.reply { padding: 2px 0 2px 10px; }
+body.android .forum-comment.reply.deep { padding-left: 0; }

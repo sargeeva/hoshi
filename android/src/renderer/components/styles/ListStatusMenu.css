@@ -1,0 +1,122 @@
+/* list status menu (info page popup + Library right-click) */
+.list-status-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 14px;
+  background-color: rgba(22, 24, 31, 0.98);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.list-status-menu-title {
+  margin: 4px 10px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--font-3);
+}
+
+.list-status-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--font-1);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.list-status-menu button:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.list-status-menu button.active {
+  color: var(--color-important);
+  cursor: default;
+}
+
+.list-status-menu button .check {
+  margin-left: auto;
+}
+
+.list-status-menu button.danger {
+  color: var(--color-warning);
+}
+
+.list-status-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* info page: round bookmark trigger + popup */
+.list-status-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.list-status-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background-color: rgba(18, 20, 26, 0.72);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.15s ease;
+}
+
+.list-status-trigger:hover {
+  background-color: rgba(30, 33, 42, 0.9);
+}
+
+.list-status-trigger.in-list {
+  color: var(--color-important);
+  /* grows into a pill: bookmark + which list it's on */
+  width: auto;
+  gap: 8px;
+  padding: 0 15px 0 14px;
+  border-radius: 20px;
+}
+
+.list-status-trigger .list-status-label {
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--font-1);
+}
+
+.list-status-trigger:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.list-status-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+}
+
+/* Library right-click menu */
+.list-context-menu {
+  position: fixed;
+  z-index: 1000;
+}

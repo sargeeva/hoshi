@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#121418" />
+    <title>Hoshi</title>
+    <script>
+      // the shared desktop code expects a few Node globals
+      window.process = window.process || { platform: 'android', env: {}, versions: {}, arch: 'arm64' };
+      window.global = window;
+    </script>
+  </head>
+  <body class="android">
+    <div id="video-player-root"></div>
+    <div id="modals-root"></div>
+    <div id="root"></div>
+    <script type="module" src="/src/android/main.tsx"></script>
+  </body>
+</html>

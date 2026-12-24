@@ -1,0 +1,93 @@
+import axios from 'axios';
+import { ipcRenderer } from 'electron';
+import Store from 'electron-store';
+import { useEffect, useState } from 'react';
+
+import { isNewer, UPDATE_REPO } from './updateRepo';
+
+/**
+ * App updates (Settings > General). PC: main/updates.ts finds, downloads and
+ * installs them. Phone: looked up here; the browser downloads the APK and
+ * Android asks to install it.
+ */
+
+export interface UpdateState {
+  status: 'idle' | 'unset' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'error';
+  version?: string;
+  notes?: string;
+  /** downloading: 0-100 */
+  percent?: number;
+  error?: string;
+  /** phone: the APK */
+  url?: string;
+}
+
+const STORE = new Store();
+const AUTO_KEY = 'check_updates';
+const EVENT = 'update-state';
+const isAndroid = (process as any).platform === 'android';
+
+export const isUpdateCheckOn = () => STORE.get(AUTO_KEY, true) !== false;
+export const setUpdateCheckOn = (on: boolean) => STORE.set(AUTO_KEY, on);
+
+let state: UpdateState = { status: 'idle' };
+const setState = (next: UpdateState) => {
+  state = next;
+  window.dispatchEvent(new Event(EVENT));
+};
+
+export const useUpdateState = () => {
+  const [current, setCurrent] = useState<UpdateState>(state);
+  useEffect(() => {
+    const onChange = () => setCurrent(state);
+    onChange();
+    window.addEventListener(EVENT, onChange);
+    return () => window.removeEventListener(EVENT, onChange);
+  }, []);
+  return current;
+};
+
+/** found, and not installed yet */
+export const hasUpdate = ({ status }: UpdateState) => ['available', 'downloading', 'ready'].includes(status);
+
+const checkOnPhone = async (): Promise<UpdateState> => {
+  if (!UPDATE_REPO) return { status: 'unset' };
+  try {
+    const { data } = await axios.get(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, { timeout: 20000 });
+    const version = String(data?.tag_name ?? '').replace(/^v/i, '');
+    const apk = (data?.assets ?? []).find((a: any) => /\.apk$/i.test(a?.name ?? ''));
+    // eslint-disable-next-line global-require
+    if (!apk || !isNewer(version, require('../../package.json').version)) return { status: 'current' };
+    return { status: 'available', version, notes: String(data.body ?? ''), url: apk.browser_download_url };
+  } catch (error: any) {
+    // 404: no release yet
+    if (error?.response?.status === 404) return { status: 'current' };
+    return { status: 'error', error: error?.message ?? String(error) };
+  }
+};
+
+export const checkForUpdates = async () => {
+  if (['checking', 'downloading', 'ready'].includes(state.status)) return state;
+  setState({ status: 'checking' });
+  setState(isAndroid ? await checkOnPhone() : await ipcRenderer.invoke('update-check'));
+  return state;
+};
+
+/** PC: downloads it, then installs it on the second press. Phone: gets the APK */
+export const startUpdate = () => {
+  if (isAndroid) {
+    if (state.url) window.open(state.url, '_system');
+  } else ipcRenderer.invoke(state.status === 'ready' ? 'update-install' : 'update-download');
+};
+
+/** at the start and every four hours after */
+export const watchForUpdates = () => {
+  if (!isAndroid) ipcRenderer.on('update-state', (_event: unknown, next: UpdateState) => setState(next));
+  const look = () => {
+    // quietly: "nothing new" and "no connection" are only for when you ask
+    if (isUpdateCheckOn() && !hasUpdate(state))
+      checkForUpdates().then(() => !hasUpdate(state) && setState({ status: 'idle' }));
+  };
+  window.setTimeout(look, 5000);
+  window.setInterval(look, 4 * 60 * 60 * 1000);
+};

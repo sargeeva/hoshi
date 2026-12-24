@@ -1,0 +1,345 @@
+/* the player shrunk to the bottom right corner (modules/playerSession.ts) */
+:root {
+  --mini-width: clamp(320px, 24vw, 480px);
+  --mini-height: calc(var(--mini-width) * 9 / 16);
+}
+
+/* placed with top / left, like the full player, so the change can animate */
+.container.mini,
+.embed-player.mini {
+  inset: auto;
+  top: calc(100vh - var(--mini-height) - 20px);
+  left: calc(100vw - var(--mini-width) - 20px);
+  width: var(--mini-width);
+  height: var(--mini-height);
+  /* above pages and their popups, below the window buttons */
+  z-index: 870;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.container.mini .shadow-controls,
+.container.mini .pause-info,
+.container.mini .skip-button,
+.embed-player.mini .embed-topbar {
+  display: none;
+}
+
+.container.mini .loading-backdrop .spinner {
+  width: 34px;
+  height: 34px;
+  border-width: 3px;
+}
+
+.container.mini .loading-backdrop .backdrop-title {
+  display: none;
+}
+
+.container.mini .loading-backdrop .backdrop-status {
+  font-size: 0.85rem;
+}
+
+.container.mini .cast-screen > div {
+  margin-top: 0;
+  font-size: 1rem;
+}
+
+.container.mini .cast-screen small {
+  display: none;
+}
+
+.mini-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 897;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mini-controls .mini-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 22px 12px;
+  background: linear-gradient(rgba(0, 0, 0, 0.8), transparent);
+}
+
+.mini-controls .mini-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mini-controls .mini-title > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mini-controls .mini-title span {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mini-controls .mini-title small {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.8rem;
+}
+
+.mini-controls button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.mini-controls button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.mini-controls button.mini-play {
+  width: 54px;
+  height: 54px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 1.4rem;
+}
+
+.mini-controls .mini-top,
+.mini-controls .mini-volume,
+.mini-controls button.mini-play {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mini-controls.failed .mini-top,
+.mini-controls:focus-within:has(:focus-visible) > *,
+.container.mini:hover .mini-controls > *,
+.embed-player.mini:hover .mini-controls > * {
+  opacity: 1;
+}
+
+/* the mouse rests on it: out of the way until it moves again */
+.container.mini:hover .mini-controls.idle:not(.failed, .tucked, :has(:focus-visible)) > :not(.mini-progress) {
+  opacity: 0;
+}
+
+.container.mini:hover .mini-controls.idle:not(.failed, .tucked) {
+  cursor: none;
+}
+
+.mini-controls .mini-volume {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+  border-radius: 17px;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: default;
+}
+
+.mini-controls .mini-volume input {
+  width: 84px;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.mini-controls .mini-volume input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-important) var(--level),
+    rgba(255, 255, 255, 0.35) var(--level)
+  );
+}
+
+.mini-controls .mini-volume input::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #fff;
+  appearance: none;
+}
+
+.mini-controls .mini-error {
+  padding: 0 20px;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.mini-controls .mini-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.mini-controls .mini-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-important);
+}
+
+/* only the strip on top: the web player underneath stays usable */
+.mini-controls.embed {
+  bottom: auto;
+}
+
+.mini-controls.embed .mini-top {
+  position: relative;
+  flex: 1;
+}
+
+/* ---------- moving, tucking away and resizing (modules/miniPlacement.ts) ---------- */
+.mini-controls {
+  touch-action: none;
+  user-select: none;
+}
+
+/* follows the pointer exactly; it only glides once let go */
+.container.mini.moving,
+.embed-player.mini.moving {
+  transition: none;
+}
+
+.embed-player.mini {
+  transition: 0.3s;
+}
+
+.moving .mini-controls {
+  cursor: grabbing;
+}
+
+.embed-player.moving iframe {
+  pointer-events: none;
+}
+
+/* pushed off the side: only a strip with an arrow is left */
+.mini-controls.tucked,
+.mini-controls.embed.tucked {
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.mini-controls.tucked .mini-pull {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  height: 100%;
+  border-radius: 0;
+  opacity: 1;
+}
+
+.mini-controls.tucked.left .mini-pull {
+  right: 0;
+}
+
+.mini-controls.tucked.right .mini-pull {
+  left: 0;
+}
+
+.mini-resize {
+  position: absolute;
+  z-index: 898;
+  touch-action: none;
+}
+
+.mini-resize.n,
+.mini-resize.s {
+  left: 14px;
+  right: 14px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.mini-resize.e,
+.mini-resize.w {
+  top: 14px;
+  bottom: 14px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.mini-resize.ne,
+.mini-resize.nw,
+.mini-resize.se,
+.mini-resize.sw {
+  width: 20px;
+  height: 20px;
+}
+
+.mini-resize.ne,
+.mini-resize.sw {
+  cursor: nesw-resize;
+}
+
+.mini-resize.nw,
+.mini-resize.se {
+  cursor: nwse-resize;
+}
+
+.mini-resize.n,
+.mini-resize.ne,
+.mini-resize.nw {
+  top: 0;
+}
+
+.mini-resize.s,
+.mini-resize.se,
+.mini-resize.sw {
+  bottom: 0;
+}
+
+.mini-resize.e,
+.mini-resize.ne,
+.mini-resize.se {
+  right: 0;
+}
+
+.mini-resize.w,
+.mini-resize.nw,
+.mini-resize.sw {
+  left: 0;
+}
+
+/* a web player is showing: Hoshi's own, empty player stays out of sight */
+.embed-player.mini ~ .container.mini {
+  display: none;
+}
+
+.mini-controls.embed .mini-top {
+  min-width: 0;
+}
+
+/* it's in its own window (PopoutPlayer.tsx); this one keeps playing, unseen */
+.container.mini.popped {
+  opacity: 0;
+  pointer-events: none;
+}

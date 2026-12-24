@@ -1,0 +1,56 @@
+/* "Choose a source" popup in the player (player/SourcePicker.tsx) */
+.torrent-picker.source-picker {
+  width: min(640px, 100%);
+}
+
+.source-picker-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.source-picker h3 {
+  margin: 0 0 6px 10px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.source-picker-groups button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.source-picker-groups button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.source-picker-groups button.active {
+  color: var(--color-important);
+}
+
+.source-picker .source-mark.ok {
+  color: #4ade80;
+}
+
+.source-picker .source-mark.bad {
+  color: #f87171;
+}
+
+.source-picker .source-mark.checking {
+  opacity: 0.5;
+}

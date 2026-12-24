@@ -1,0 +1,23 @@
+node_modules
+dist
+*.log
+.env
+.eslintcache
+.DS_Store
+
+desktop/release/build
+desktop/release/app/dist
+desktop/.erb/dll
+
+android/android/.gradle
+android/android/.kotlin
+android/android/build
+android/android/app/build
+android/android/app/.cxx
+android/android/local.properties
+
+*.jks
+*.keystore
+
+# source lists stay out of the repo
+hoshi-sources.json

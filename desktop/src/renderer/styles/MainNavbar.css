@@ -1,0 +1,344 @@
+nav.main {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  padding: 10px;
+  /* frosted glass: content scrolls by underneath as soft colour */
+  background-color: rgba(var(--color-0-rgb), 0.5);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 15px 0;
+  left: 50%;
+  transform: translate(-50%, 0);
+  border-radius: 9999999px;
+  z-index: 15;
+  box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+}
+
+nav.main ul {
+  display: flex;
+  /* align-items: center; */
+  list-style-type: none;
+  padding-left: 0;
+  gap: 5px;
+}
+
+nav.main ul li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e3e5ec;
+  cursor: pointer;
+  font-weight: var(--font-weight);
+  transition: var(--transition);
+  will-change: transform;
+}
+
+nav.main ul img {
+  width: 35px;
+  height: 35px;
+  border-radius: 99999999px;
+}
+
+nav.main ul .separe {
+  width: 6px;
+  height: 6px;
+  margin: auto 10px;
+  background-color: var(--font-3);
+  filter: brightness(0.5);
+  border-radius: var(--border-radius);
+}
+
+/* toggler for login icon or user avatar */
+
+nav.main ul li.active {
+  color: var(--color-important);
+}
+
+nav.main ul li.active .i-wrapper {
+  background-color: rgba(var(--color-important-rgb), 0.18);
+}
+
+/* keeps icons readable over bright artwork behind the glass */
+nav.main ul li .i-wrapper .i {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+nav.main ul li:hover {
+  transform: scale(1.2);
+}
+
+nav.main ul li:active {
+  transform: scale(1);
+}
+
+nav.main ul li:hover:not(li.active) {
+  color: #ffffff;
+}
+
+nav.main ul .i-wrapper,
+nav.main ul .img-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 100%;
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+nav.main ul li .i-wrapper.nav-user {
+  background-color: transparent;
+}
+
+/* the AniList avatar: an icon-sized circle, cropped (never stretched) */
+nav.main ul .img-wrapper img {
+  width: 30px;
+  height: 30px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+nav.main ul .img-wrapper:hover {
+  transform: scale(1.2);
+}
+
+nav.main ul .img-wrapper:active {
+  transform: scale(1);
+}
+
+nav.main ul li .i-wrapper .i {
+  font-size: 1.4rem;
+}
+
+nav.main ul li span {
+  display: none;
+  font-size: 1.2rem;
+}
+
+nav.main .img-wrapper span {
+  display: none;
+}
+
+/* bottom bar: the name pops up above an icon on hover / keyboard focus */
+nav.main ul > .img-wrapper {
+  position: relative;
+}
+
+html:not(.nav-sidebar) nav.main ul li > span,
+html:not(.nav-sidebar) nav.main ul > .img-wrapper > span {
+  display: block;
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background-color: var(--color-2);
+  color: var(--font-1);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s, transform 0.15s;
+  pointer-events: none;
+}
+
+html:not(.nav-sidebar) nav.main ul li:hover > span,
+html:not(.nav-sidebar) nav.main ul a:focus-visible li > span,
+html:not(.nav-sidebar) nav.main ul > .img-wrapper:hover > span {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* SIDEBAR (modules/navLayout.ts): the same list down the left edge */
+
+html.nav-sidebar {
+  --nav-width: 230px;
+}
+
+html.nav-sidebar.nav-collapsed {
+  --nav-width: 66px;
+}
+
+/* the pages get the space that is left */
+html.nav-sidebar .body-container {
+  box-sizing: border-box;
+  margin-left: var(--nav-width);
+  width: calc(100% - var(--nav-width));
+}
+
+html.nav-sidebar .main-container.lifted {
+  padding-bottom: 40px;
+}
+
+html.nav-sidebar nav.main {
+  box-sizing: border-box;
+  top: 0;
+  left: 0;
+  width: var(--nav-width);
+  margin: 0;
+  /* below the title bar */
+  padding: calc(var(--height-window-controls) + 8px) 8px 12px;
+  transform: none;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  background-color: var(--color-0);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  overflow: hidden auto;
+}
+
+html.nav-sidebar nav.main ul {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 100%;
+}
+
+html.nav-sidebar nav.main ul a {
+  text-decoration: none;
+}
+
+html.nav-sidebar nav.main .nav-end {
+  margin-top: auto;
+}
+
+html.nav-sidebar nav.main ul li,
+html.nav-sidebar nav.main .img-wrapper,
+html.nav-sidebar nav.main .nav-toggle {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: transparent;
+  color: var(--font-2);
+  font-weight: var(--font-weight);
+  text-align: left;
+  cursor: pointer;
+}
+
+html.nav-sidebar nav.main ul li:hover,
+html.nav-sidebar nav.main .img-wrapper:hover,
+html.nav-sidebar nav.main .nav-toggle:hover {
+  transform: none;
+  color: var(--font-1);
+  background-color: var(--color-2);
+}
+
+html.nav-sidebar nav.main ul a:focus-visible li,
+html.nav-sidebar nav.main .nav-toggle:focus-visible {
+  outline: 2px solid var(--color-important);
+  outline-offset: -2px;
+}
+
+html.nav-sidebar nav.main ul li.active {
+  color: var(--color-important);
+  background-color: rgba(var(--color-important-rgb), 0.18);
+}
+
+html.nav-sidebar nav.main .i-wrapper,
+html.nav-sidebar nav.main ul li.active .i-wrapper {
+  flex: 0 0 50px;
+  height: 46px;
+  background-color: transparent;
+}
+
+nav.main .nav-update.found,
+html.nav-sidebar nav.main .nav-update.found,
+html.nav-sidebar nav.main .nav-update.found:hover {
+  color: var(--color-important);
+}
+
+html.nav-sidebar nav.main .i-wrapper .i {
+  font-size: 1.3rem;
+  filter: none;
+}
+
+html.nav-sidebar nav.main .img-wrapper img {
+  flex: 0 0 30px;
+  margin: 0 10px;
+}
+
+html.nav-sidebar nav.main ul span {
+  display: block;
+  /* keeps its width, so the sidebar's edge slides over the names */
+  flex: none;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+html.nav-collapsed nav.main ul span {
+  opacity: 0;
+}
+
+/* opening and closing */
+html.nav-sidebar nav.main {
+  overflow-x: hidden;
+  transition: width 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s ease;
+}
+
+html.nav-sidebar nav.main ul li,
+html.nav-sidebar nav.main .img-wrapper,
+html.nav-sidebar nav.main .nav-toggle {
+  overflow: hidden;
+}
+
+html.nav-sidebar .body-container {
+  transition: margin-left 0.22s cubic-bezier(0.2, 0, 0, 1), width 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* opens over the page while the mouse (or keyboard focus) is on it, so the
+   page doesn't move; the short wait ignores a mouse just passing by */
+html.nav-hover nav.main:hover,
+html.nav-hover nav.main:has(:focus-visible) {
+  width: 230px;
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.45);
+  transition-delay: 0.08s;
+}
+
+html.nav-hover nav.main:hover ul span,
+html.nav-hover nav.main:has(:focus-visible) ul span {
+  opacity: 1;
+  transition-delay: 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nav-sidebar nav.main,
+  html.nav-sidebar nav.main ul span,
+  html.nav-sidebar .body-container {
+    transition: none;
+  }
+}
+
+/* the full player leaves the sidebar in view; only full screen covers it */
+html.nav-sidebar.player-full:not(:fullscreen) nav.main {
+  z-index: 9001;
+}
+
+html.nav-sidebar.player-full:not(:fullscreen) #video-player-root .container:not(.mini),
+html.nav-sidebar.player-full:not(:fullscreen) #video-player-root .embed-player:not(.mini) {
+  left: var(--nav-width);
+  width: calc(100% - var(--nav-width));
+  border-radius: 0;
+}
+
+html.nav-sidebar.player-full:not(:fullscreen) .up-controls .info .title,
+html.nav-sidebar.player-full:not(:fullscreen) .up-controls .info .back {
+  max-width: calc(100vw - var(--nav-width) - 580px);
+}

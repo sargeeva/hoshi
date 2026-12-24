@@ -1,0 +1,152 @@
+.custom-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 43px;
+  background-color: var(--color-2);
+  border-radius: var(--border-radius);
+  color: var(--font-2);
+  z-index: 20;
+  transition: filter 0.1s;
+  font-weight: 500;
+}
+
+.custom-select.open-radius {
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.custom-select .label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 16px;
+}
+
+.custom-select .label .chevron {
+  position: absolute;
+  top: 24%;
+  right: 12px;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  transition: 0.1s;
+}
+
+.custom-select .label .chevron.down {
+  transform: rotate(180deg);
+  top: 31%;
+}
+
+.custom-select .options-group {
+  min-width: 100%;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: var(--color-2);
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  z-index: 999;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
+  max-height: 200px;
+}
+
+.custom-select .option {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 12px;
+  font-size: 16px;
+}
+
+.custom-select .option.active {
+  color: var(--font-1);
+  background-color: var(--color-important);
+}
+
+.custom-select .option.active:hover {
+  filter: brightness(1.1);
+}
+
+.custom-select .option:hover:not(.active) {
+  color: var(--font-2);
+  background-color: var(--color-3);
+}
+
+@media (max-width: 1000px) {
+  .custom-select-container {
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+/* group title inside the list ("Native Player", "Embedded Player") */
+.custom-select .option-header {
+  padding: 10px 12px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--font-3);
+  opacity: 0.8;
+  cursor: default;
+}
+
+.custom-select .option-header:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* grouped lists (sources): columns side by side */
+.custom-select .options-group.columns {
+  display: flex;
+  align-items: flex-start;
+  left: auto;
+  right: 0;
+  width: max-content;
+  max-width: min(760px, 92vw);
+  max-height: min(480px, 70vh);
+  padding: 4px;
+  border-radius: var(--border-radius) 0 var(--border-radius) var(--border-radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.custom-select .option-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+}
+
+.custom-select .option-column + .option-column {
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.custom-select .options-group.columns .option {
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.custom-select .options-group.columns .option-header {
+  margin-top: 0;
+  border-top: none;
+}
+
+/* narrow window: back to one list */
+@media (max-width: 760px) {
+  .custom-select .options-group.columns {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .custom-select .option-column + .option-column {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* greyed out */
+.custom-select.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

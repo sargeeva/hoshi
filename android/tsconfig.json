@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "lib": ["dom", "dom.iterable", "es2022"],
+    "strict": true,
+    "noImplicitAny": false,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "electron-store": ["src/android/electron-store.ts"],
+      "electron": ["src/android/electron.ts"],
+      "os": ["src/android/os.ts"],
+      "fs": ["src/android/fs.ts"],
+      "zlib": ["src/android/zlib.ts"]
+    }
+  },
+  "include": ["src"]
+}

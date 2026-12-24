@@ -1,0 +1,54 @@
+.update-notice {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  right: 12px;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: var(--color-3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: var(--font-1);
+}
+
+.update-notice button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.update-notice .open {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+.update-notice .icon {
+  color: var(--color-important);
+  font-size: 1.3rem;
+}
+
+.update-notice b,
+.update-notice small {
+  display: block;
+}
+
+.update-notice small {
+  margin-top: 2px;
+  color: var(--font-2);
+  font-size: 0.85rem;
+}
+
+.update-notice .close {
+  flex: 0 0 52px;
+  height: 62px;
+  color: var(--font-2);
+}

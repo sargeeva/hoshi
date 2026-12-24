@@ -1,0 +1,515 @@
+/* Settings: a list of pages on the left, cards of settings on the right */
+.settings-page {
+  display: flex;
+  align-items: flex-start;
+  gap: 36px;
+  width: 100%;
+  /* the floating menu covers the bottom of the window */
+  padding-bottom: 80px;
+  color: var(--font-1);
+}
+
+.settings-page p {
+  margin: 0;
+}
+
+.settings-page .left {
+  position: sticky;
+  top: 10px;
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-page .right {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 920px;
+}
+
+/* search */
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.settings-search > svg {
+  position: absolute;
+  left: 13px;
+  color: var(--font-3);
+  pointer-events: none;
+}
+
+.settings-search input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  outline: none;
+  background: var(--color-2);
+  color: var(--font-1);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.settings-search input:focus {
+  border-color: var(--color-important);
+}
+
+.settings-search button {
+  position: absolute;
+  right: 4px;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: none;
+  color: var(--font-2);
+  cursor: pointer;
+}
+
+/* pages */
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--font-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s, color 0.1s;
+}
+
+.settings-nav button .icon {
+  flex: 0 0 20px;
+  text-align: center;
+}
+
+.settings-nav button .about,
+.settings-nav button .go {
+  display: none;
+}
+
+.settings-nav button:hover {
+  background: var(--color-2);
+  color: var(--font-1);
+}
+
+.settings-nav button.active {
+  background: var(--color-3);
+  color: var(--font-1);
+  font-weight: 600;
+}
+
+.settings-nav button.active .icon {
+  color: var(--color-important);
+}
+
+.settings-page button:focus-visible {
+  outline: 2px solid var(--color-important);
+  outline-offset: 2px;
+}
+
+.settings-page .version {
+  padding: 12px 13px 0;
+  border-top: 1px solid var(--color-3);
+  color: var(--font-3);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* a page */
+.settings-section + .settings-section {
+  margin-top: 34px;
+}
+
+.settings-section > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.settings-section > header h2 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.settings-section > header p {
+  margin-top: 3px;
+  color: var(--font-2);
+  font-size: 0.92rem;
+}
+
+.settings-back {
+  display: none;
+}
+
+/* searching: groups and pages with nothing to show disappear */
+.settings-group:not(:has(> .group-body > *)),
+.settings-section:not(:has(.group-body > *)),
+.right:has(.group-body > *) > .settings-none {
+  display: none;
+}
+
+.settings-none {
+  padding: 40px 0;
+  color: var(--font-2);
+}
+
+/* a group */
+.settings-group {
+  margin-bottom: 26px;
+}
+
+.settings-group .group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 4px 9px;
+}
+
+.settings-group h3 {
+  margin: 0;
+  color: var(--font-2);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.settings-group .group-head p {
+  margin-top: 4px;
+  color: var(--font-3);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.settings-group .group-body {
+  border-radius: 12px;
+  background: var(--color-2);
+}
+
+.settings-group .group-body > * + *,
+.settings-disclosure > .custom-source-form {
+  border-top: 1px solid var(--color-3);
+}
+
+/* a row */
+.settings-page .item {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  box-sizing: border-box;
+  min-height: 62px;
+  padding: 11px 18px;
+}
+
+.settings-page .item.clickable {
+  cursor: pointer;
+}
+
+.settings-page .item.clickable:hover p {
+  color: var(--color-important);
+}
+
+.settings-page .item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-page .item-hint {
+  margin-top: 3px;
+  color: var(--font-3);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.settings-page .item > .switch,
+.settings-page .item > .custom-source-actions,
+.settings-page .item > .item-select {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.settings-page .item-select {
+  background: var(--color-3);
+}
+
+.settings-page .item-select .label {
+  padding-right: 38px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.settings-page .item-select .options-group {
+  background: var(--color-3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.settings-page .item-select .option {
+  font-size: 0.95rem;
+}
+
+.settings-page .item-select .option:hover:not(.active) {
+  background: var(--color-4);
+  color: var(--font-1);
+}
+
+.settings-extra > .custom-sources-help,
+.settings-extra > .custom-source-error {
+  padding: 14px 18px;
+}
+
+.settings-extra > .custom-source-actions {
+  padding: 12px 18px;
+  align-items: center;
+}
+
+.settings-extra > .theme-setting {
+  margin: 0;
+  padding: 18px;
+}
+
+.settings-extra > .torrent-disclaimer {
+  margin: 14px 18px;
+}
+
+/* forms and buttons sit on the card's colour */
+.settings-page .group-body .custom-source-form {
+  margin: 0;
+  padding: 16px 18px;
+  background: none;
+}
+
+.settings-page .group-body .custom-source-form input,
+.settings-page .custom-source-actions button {
+  background: var(--color-3);
+}
+
+.settings-page .custom-source-actions button {
+  min-height: 34px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.settings-page .custom-source-actions button.primary {
+  background: var(--color-important);
+  color: var(--color-on-important);
+}
+
+.settings-page .update-notes {
+  max-height: 260px;
+  padding: 14px 18px;
+  overflow-y: auto;
+  color: var(--font-2);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.settings-page .update-notes p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.toast-link {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* extensions */
+.extension-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 18px;
+}
+
+.extension-toolbar > span {
+  flex: 1 1 200px;
+  color: var(--font-2);
+  font-size: 0.92rem;
+}
+
+.extension-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.extension-name small {
+  color: var(--font-3);
+  font-size: 0.8rem;
+}
+
+.extension-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-3);
+  color: var(--font-2);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.extension-result.ok {
+  color: #4ade80;
+}
+
+.extension-result.busy {
+  color: #fbbf4a;
+}
+
+.extension-result.bad {
+  color: #fb8585;
+}
+
+.settings-page .item.off .item-text {
+  opacity: 0.55;
+}
+
+.settings-page .item > .custom-source-actions {
+  align-items: center;
+}
+
+.settings-page .custom-source-actions .switch {
+  margin-left: 6px;
+}
+
+/* the phone app: a list of pages, then one page at a time */
+@media (max-width: 900px) {
+  body.android .settings-page {
+    display: block;
+  }
+
+  body.android .settings-page .left {
+    position: static;
+  }
+
+  body.android .settings-page:not(.picked):not(.searching) .right,
+  body.android .settings-page.picked:not(.searching) .left,
+  body.android .settings-page.searching .settings-nav,
+  body.android .settings-page.searching .version {
+    display: none;
+  }
+
+  body.android .settings-page.searching .right {
+    margin-top: 22px;
+  }
+
+  body.android .main-container:has(.settings-page.picked:not(.searching)) > .heading {
+    display: none;
+  }
+
+  body.android .settings-search input {
+    height: 46px;
+    font-size: 1rem;
+  }
+
+  body.android .settings-nav {
+    gap: 0;
+    border-radius: 12px;
+    background: var(--color-2);
+  }
+
+  body.android .settings-nav button {
+    min-height: 66px;
+    padding: 10px 16px;
+    gap: 16px;
+    color: var(--font-1);
+    font-weight: 400;
+    background: none;
+  }
+
+  body.android .settings-nav button + button {
+    border-top: 1px solid var(--color-3);
+    border-radius: 0;
+  }
+
+  body.android .settings-nav button .icon {
+    color: var(--color-important);
+  }
+
+  body.android .settings-nav button .name {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  body.android .settings-nav button .about {
+    display: block;
+    margin-top: 2px;
+    color: var(--font-3);
+    font-size: 0.84rem;
+  }
+
+  body.android .settings-nav button .go {
+    display: block;
+    color: var(--font-3);
+  }
+
+  body.android .settings-page.picked:not(.searching) .settings-back {
+    display: block;
+    flex: 0 0 44px;
+    height: 44px;
+    margin-left: -10px;
+    border: none;
+    background: none;
+    color: var(--font-1);
+    font-size: 1.15rem;
+  }
+
+  body.android .settings-page .item {
+    gap: 14px;
+    padding: 12px 14px;
+  }
+
+  body.android .settings-page .item > label.switch,
+  body.android .settings-page .custom-source-actions label.switch {
+    flex: 0 0 50px;
+    width: 50px;
+    height: 28px;
+  }
+
+  /* a wide control goes under its text */
+  body.android .settings-page .item:has(> .item-select),
+  body.android .settings-page .item.extension {
+    flex-wrap: wrap;
+  }
+
+  body.android .settings-page .item:has(> .item-select) > .item-text {
+    flex: 1 1 150px;
+  }
+
+  body.android .settings-page .item.extension > .item-text {
+    flex: 1 1 100%;
+  }
+
+  body.android .settings-page .custom-source-actions {
+    flex-wrap: wrap;
+  }
+
+  body.android .settings-page .custom-source-actions button {
+    min-height: 40px;
+  }
+}
