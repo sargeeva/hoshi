@@ -10,6 +10,7 @@ import {
   ListedSource,
   removeSourceList,
   setListedSourceOn,
+  SourceList,
   updateSourceLists,
 } from '../../modules/providers/sourceLists';
 import { Element, Extra, Group, Switch } from './SettingsKit';
@@ -30,7 +31,7 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
   const [lists, setLists] = useState(getSourceLists);
   const [link, setLink] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
-  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ error: boolean; text: string; list?: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = () => {
@@ -39,21 +40,22 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
     onSourcesChange();
   };
 
-  const run = async (task: () => Promise<{ error: boolean; text: string }>) => {
+  /** list: the id of the list it's about; the result shows there */
+  const run = async (task: () => Promise<{ error: boolean; text: string }>, list?: string) => {
     setBusy(true);
-    setMessage(null);
+    setMessage(list ? { error: false, text: 'Updating…', list } : null);
     try {
-      setMessage(await task());
+      setMessage({ ...(await task()), list });
     } catch (error: any) {
-      setMessage({ error: true, text: error?.message ?? String(error) });
+      setMessage({ error: true, text: error?.message ?? String(error), list });
     }
     setBusy(false);
     refresh();
   };
 
-  const describe = ({ name, count, skipped }: AddedList) => ({
+  const describe = ({ name, count, skipped }: AddedList, verb = 'Added') => ({
     error: false,
-    text: `Added ${name}: ${count} source${count === 1 ? '' : 's'}.${
+    text: `${verb} ${name}: ${count} source${count === 1 ? '' : 's'}.${
       skipped.length ? ` Left out: ${skipped.join('; ')}.` : ''
     }`,
   });
@@ -80,6 +82,9 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
         : { error: false, text: 'Source lists are up to date.' };
     });
 
+  const updateOne = (list: SourceList) =>
+    run(async () => describe(await addSourceListFromLink(list.link!), 'Updated'), list.id);
+
   const tag = (source: ListedSource) => {
     if (isEmbedKind(source.reader)) return hybrid ? 'Hybrid' : 'Embedded';
     return source.player === 'embedded' ? 'Embedded' : 'Native';
@@ -104,7 +109,7 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
                 onKeyDown={(event) => event.key === 'Enter' && addLink()}
               />
             </label>
-            {message && (
+            {message && !message.list && (
               <p
                 className={message.error ? 'custom-source-error' : 'custom-sources-help'}
                 style={{ margin: 0 }}
@@ -146,8 +151,14 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
           keywords="source list"
           actions={
             <div className="custom-source-actions">
+              {list.link && (
+                <button disabled={busy} onClick={() => updateOne(list)}>
+                  Update
+                </button>
+              )}
               <button
                 className="danger"
+                disabled={busy}
                 onClick={() => {
                   if (!window.confirm(`Remove "${list.name}" and its ${list.sources.length} sources?`)) return;
                   removeSourceList(list.id);
@@ -159,6 +170,17 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
             </div>
           }
         >
+          {message?.list === list.id && (
+            <Extra>
+              <p
+                className={message.error ? 'custom-source-error' : 'custom-sources-help'}
+                style={{ margin: 0, padding: '14px 18px' }}
+                role="status"
+              >
+                {message.text}
+              </p>
+            </Extra>
+          )}
           {list.sources.map((source) => {
             const on = !list.off.includes(source.id);
             return (

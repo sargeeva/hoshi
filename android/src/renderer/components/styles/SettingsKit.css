@@ -184,6 +184,13 @@
   margin: 0 4px 9px;
 }
 
+/* the buttons stay on one line; a long link wraps instead */
+.settings-group .group-head > div:first-child {
+  flex: 1 1 0;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
+
 .settings-group h3 {
   margin: 0;
   color: var(--font-2);
