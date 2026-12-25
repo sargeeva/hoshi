@@ -93,6 +93,23 @@ public class NodeEnginePlugin extends Plugin {
         thread.start();
     }
 
+    /** tells the engine something without the page; not on the main thread */
+    static void command(String cmd) {
+        if (!started) return;
+        try {
+            HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/cmd").openConnection();
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("X-Hoshi-Token", token);
+            connection.setConnectTimeout(1000);
+            connection.setReadTimeout(4000);
+            connection.setDoOutput(true);
+            connection.getOutputStream().write(("{\"cmd\":\"" + cmd + "\"}").getBytes());
+            connection.getResponseCode();
+        } catch (Exception error) {
+            Log.w(TAG, cmd + " failed: " + error);
+        }
+    }
+
     private static void waitUntilReady(long timeout) throws Exception {
         long until = System.currentTimeMillis() + timeout;
         while (System.currentTimeMillis() < until) {

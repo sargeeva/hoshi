@@ -200,3 +200,27 @@ export const toWebVtt = (text: string): string => {
   // SRT: add the header and use VTT's "." before milliseconds
   return `WEBVTT\n\n${trimmed.replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2')}`;
 };
+
+/** WebVTT text with every line moved by some seconds (the TV has no offset of its own) */
+export const shiftVtt = (vtt: string, offset: number): string => {
+  if (!offset) return vtt;
+  const move = (time: string) => {
+    const [seconds, ...rest] = time.split(':').reverse();
+    const total = Math.max(0, Number(seconds) + Number(rest[0] ?? 0) * 60 + Number(rest[1] ?? 0) * 3600 + offset);
+    const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
+    const ms = Math.round(total * 1000);
+    return `${pad(ms / 3600000)}:${pad((ms / 60000) % 60)}:${pad((ms / 1000) % 60)}.${String(ms % 1000).padStart(3, '0')}`;
+  };
+  return vtt.replace(
+    /^((?:\d+:)?\d\d:\d\d\.\d{3})([ \t]+-->[ \t]+)((?:\d+:)?\d\d:\d\d\.\d{3})/gm,
+    (_line, start, arrow, end) => `${move(start)}${arrow}${move(end)}`,
+  );
+};
+
+/** when the last line of a WebVTT text ends, in seconds */
+export const vttEnd = (vtt: string): number => {
+  let end = 0;
+  for (const m of vtt.matchAll(/-->[ \t]+(?:(\d+):)?(\d\d):(\d\d\.\d{3})/g))
+    end = Math.max(end, Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+  return end;
+};

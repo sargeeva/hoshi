@@ -59,7 +59,9 @@ import {
   isSubtitlesOff,
   pickStartingSubtitle,
   shiftTrackCues,
+  shiftVtt,
   toWebVtt,
+  vttEnd,
 } from '../../../modules/subtitles';
 import { updateLocalProgress } from '../../../modules/localList';
 import { ErrorDetails, logError, withTimeout } from '../../../modules/errorLog';
@@ -91,6 +93,8 @@ import {
 import { forgetPlaying, rememberPlaying } from '../../../modules/lastPlaying';
 import { titleText } from '../../../modules/titles';
 import { getAwayMode, getHideDelay, isWindowActive, onWindowActive } from '../../../modules/playerBehavior';
+import { usePhonePlayer } from '../../../android/usePhonePlayer';
+import { CastSubtitle, CastTarget, CastVideo } from './castVideo';
 import { mirrorActive } from '../../../modules/listMirror';
 import { DEBAND_EVENT, isDebandOn } from '../../../modules/deband';
 import {
@@ -167,6 +171,13 @@ const VideoPlayer: React.FC<{
   onClose,
   onWrongShow,
 }) => {
+  // casting to a TV (castVideo.ts): the <video> stands in for it meanwhile
+  const castRef = useRef<CastVideo | null>(null);
+  const [castTarget, setCastTarget] = useState<CastTarget | null>(null);
+  const [castConnecting, setCastConnecting] = useState<CastTarget | null>(null);
+  /** what was started last, to move it to the TV and back */
+  const playingRef = useRef<{ video: IVideo; headers?: any; subtitles?: ISubtitle[]; torrent: boolean } | null>(null);
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -324,6 +335,10 @@ const VideoPlayer: React.FC<{
   useEffect(() => {
     const track = videoRef.current?.querySelector('track');
     if (track) shiftTrackCues(track, subtitleOffset);
+    if (!castRef.current) return undefined;
+    // the TV needs the whole track again: wait until the buttons are left alone
+    const timer = setTimeout(() => sendCastSubtitle(), 900);
+    return () => clearTimeout(timer);
   }, [subtitleOffset]);
 
   // "Playing from X" when a fallback source took over
@@ -671,6 +686,7 @@ const VideoPlayer: React.FC<{
       const embed = (source as any).embed as string | undefined;
       if (embed) {
         destroyHls();
+        playingRef.current = null;
         setEmbedNoSandbox(!!(source as any).embedNoSandbox);
         setEmbedUrl(embed);
         setEpisodeNumber(animeEpisodeNumber);
@@ -693,6 +709,7 @@ const VideoPlayer: React.FC<{
         );
       const bestVideo = getBestQualityVideo(source.sources);
       if (!bestVideo) throw new Error('The source returned no video links.');
+      episodeRef.current = animeEpisodeNumber;
       playSource(bestVideo, source.headers, source.subtitles);
       followTorrentSubtitles(source, bestVideo.url);
 
@@ -734,8 +751,40 @@ const VideoPlayer: React.FC<{
     }
   }, [source, listAnime]);
 
+  /** the chosen subtitles, for the TV */
+  const subtitleRef = useRef<ISubtitle | null>(null);
+  const isLiveSubtitle = (track: ISubtitle) => /^http:\/\/127\.0\.0\.1:\d+\/subs\//.test(track.url);
+
+  /** the TV's copy: plain WebVTT text with the offset already applied */
+  const castSubtitle = async (track: ISubtitle | null): Promise<CastSubtitle | null> => {
+    if (!track || isSubtitlesOff(track)) return null;
+    const response = await fetch(track.url);
+    if (!response.ok) throw new Error(`subtitles: HTTP ${response.status}`);
+    const vtt = shiftVtt(toWebVtt(await response.text()), subtitleOffsetRef.current);
+    return { vtt, name: track.lang ?? 'Subtitles', lang: 'en' };
+  };
+
+  const sendCastSubtitle = () => {
+    const cast = castRef.current;
+    const track = subtitleRef.current;
+    if (!cast) return;
+    castSubtitle(track)
+      .then((copy) => {
+        if (castRef.current === cast && subtitleRef.current === track) cast.setSubtitles(copy);
+      })
+      .catch((error) => {
+        logError('Subtitles for the TV failed', error);
+        toast.error("These subtitles couldn't be sent to the TV", { id: 'cast-subs' });
+      });
+  };
+
   const setSubtitleTrack = (subtitleTrack: ISubtitle) => {
     setCurrentSubtitle(subtitleTrack);
+    subtitleRef.current = subtitleTrack;
+    if (castRef.current) {
+      sendCastSubtitle();
+      return;
+    }
     if (!videoRef.current) return;
 
     let track;
@@ -751,7 +800,7 @@ const VideoPlayer: React.FC<{
     track.setAttribute('kind', 'captions');
     const element = track;
     // torrent subtitles come out of the file as it downloads (torrent-worker.mjs)
-    const live = /^http:\/\/127\.0\.0\.1:\d+\/subs\//.test(subtitleTrack.url);
+    const live = isLiveSubtitle(subtitleTrack);
     element.addEventListener('load', () => {
       shiftTrackCues(element, subtitleOffsetRef.current);
       if (live) return; // still growing: they always "end early"
@@ -839,7 +888,7 @@ const VideoPlayer: React.FC<{
   /** torrents: an MKV's subtitle tracks can show up a moment after the stream starts */
   const followTorrentSubtitles = (src: any, playingUrl: string) => {
     if (!src?.torrent || src.subtitles?.length) return;
-    const moved = () => videoRef.current?.src !== playingUrl;
+    const moved = () => playingRef.current?.video.url !== playingUrl;
     setSubtitleNote('Looking...');
     let tries = 0;
     const timer = window.setInterval(async () => {
@@ -863,6 +912,7 @@ const VideoPlayer: React.FC<{
         return;
       }
       window.clearInterval(timer);
+      if (playingRef.current) playingRef.current.subtitles = list;
       setSubtitleNote(null);
       setSubtitleTracks(list);
       const track = pickStartingSubtitle(list, STORE.get('subtitle_language') as string);
@@ -895,6 +945,152 @@ const VideoPlayer: React.FC<{
   };
   useEffect(() => stopExtraAudio, []);
 
+  /** shows what's playing on the TV (its currentTime can still be set right after) */
+  const castPlaying = (options: { startAt?: number; paused?: boolean } = {}) => {
+    const playing = playingRef.current;
+    const cast = castRef.current;
+    if (!playing || !cast) return;
+    const { media } = listAnimeRef.current;
+    cast.load(
+      {
+        media: {
+          url: playing.video.url,
+          isM3U8: !!playing.video.isM3U8,
+          xorSegments: !!(playing.video as any).xorSegments,
+          wantDub: STORE.get('dubbed') === true,
+        },
+        title: titleText(media.title) || 'Hoshi',
+        subtitle: `Episode ${episodeRef.current || animeEpisodeNumber}`,
+        image: media.coverImage?.extraLarge ?? media.coverImage?.large ?? undefined,
+      },
+      { ...options, track: castSubtitle(subtitleRef.current) },
+    );
+  };
+
+  /** moves the video from the TV back to this screen */
+  const endCast = (reason?: string) => {
+    const cast = castRef.current;
+    if (!cast) return;
+    const { position, isPaused } = cast;
+    castRef.current = null;
+    setCastTarget(null);
+    cast.stop();
+    if (reason) toast.error(`${reason}. Back on this screen.`, { id: 'cast', duration: 6000 });
+    const playing = playingRef.current;
+    const video = videoRef.current;
+    if (!playing || !video) return;
+    const subtitle = subtitleRef.current;
+    playSource(playing.video, playing.headers, playing.subtitles);
+    video.currentTime = position;
+    // the same subtitles and play state as on the TV
+    video.addEventListener(
+      'loadeddata',
+      () => {
+        if (subtitle) setTimeout(() => setSubtitleTrack(subtitle), 0);
+        if (isPaused) setTimeout(() => pauseRef.current(), 1100); // starting plays after a second
+      },
+      { once: true },
+    );
+  };
+  const endCastRef = useRef(endCast);
+  endCastRef.current = endCast;
+  const pauseRef = useRef<() => void>(() => {});
+
+  const startCast = async (target: CastTarget) => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!playingRef.current) {
+      toast.error("This source uses a web player, which can't be cast. Pick another source in Settings.", { id: 'cast' });
+      return;
+    }
+    if (castRef.current) {
+      // from one TV to another
+      const { position, isPaused } = castRef.current;
+      const old = castRef.current;
+      castRef.current = null;
+      await old.stop();
+      video.currentTime = position;
+      if (isPaused) video.pause();
+    }
+    setCastConnecting(target);
+    toast.loading(`Connecting to ${target.name}...`, { id: 'cast' });
+    try {
+      const startAt = video.currentTime;
+      const wasPaused = video.paused;
+      video.pause();
+      let cast: CastVideo;
+      try {
+        cast = await CastVideo.connect(video, target, (reason) => endCastRef.current(reason || 'Casting stopped'));
+      } catch (error) {
+        if (!wasPaused) video.play().catch(() => {});
+        throw error;
+      }
+      if (videoRef.current !== video) {
+        await cast.stop(); // the player was closed meanwhile
+        return;
+      }
+      castRef.current = cast;
+      setCastTarget(target);
+      toast.dismiss('cast');
+      // nothing more to load here
+      stopExtraAudio();
+      destroyHls();
+      video.querySelector('track')?.remove();
+      video.removeAttribute('src');
+      video.load();
+      castPlaying({ startAt, paused: wasPaused });
+    } catch (error) {
+      logError('Casting failed', error);
+      toast.error(`Could not cast to ${target.name}: ${error instanceof Error ? error.message : String(error)}`, {
+        id: 'cast',
+        duration: 6000,
+      });
+    } finally {
+      setCastConnecting(null);
+    }
+  };
+
+  // closing the player ends casting
+  useEffect(() => {
+    if (show) return undefined;
+    const cast = castRef.current;
+    castRef.current = null;
+    setCastTarget(null);
+    cast?.stop();
+    return undefined;
+  }, [show]);
+  useEffect(
+    () => () => {
+      castRef.current?.stop();
+      castRef.current = null;
+    },
+    [],
+  );
+
+  // a torrent's subtitles grow as it downloads, but a TV reads them once:
+  // send them again shortly before the TV runs out of lines
+  useEffect(() => {
+    if (!castTarget) return undefined;
+    let sentUntil = 0;
+    let sentFor: ISubtitle | null = null;
+    const timer = window.setInterval(async () => {
+      const cast = castRef.current;
+      const track = subtitleRef.current;
+      if (!cast || !track || !isLiveSubtitle(track)) return;
+      const copy = await castSubtitle(track).catch(() => null);
+      if (!copy || castRef.current !== cast || subtitleRef.current !== track) return;
+      const end = vttEnd(copy.vtt);
+      if (sentFor !== track) {
+        sentFor = track;
+        sentUntil = end;
+      } else if (end > sentUntil + 60 && cast.position > sentUntil - 30) {
+        sentUntil = end;
+        cast.setSubtitles(copy);
+      }
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [castTarget, episodeNumber]);
+
   const playSource = (
     video: IVideo,
     headers?: any,
@@ -905,6 +1101,16 @@ const VideoPlayer: React.FC<{
     videoRef.current?.querySelector('track')?.remove();
     setCurrentSubtitle(null);
     setSubtitleNote(null);
+    playingRef.current = { video, headers, subtitles, torrent: /^http:\/\/127\.0\.0\.1:/.test(video?.url ?? '') };
+    if (castRef.current) {
+      const tracks = (subtitles ?? []).filter((t) => t.lang && !/^thumbnails$/i.test(t.lang));
+      setSubtitleTracks(tracks);
+      subtitleRef.current = tracks.length
+        ? (pickStartingSubtitle(tracks, STORE.get('subtitle_language') as string) ?? null)
+        : null;
+      castPlaying();
+      return;
+    }
     if (video?.isM3U8) {
       playHlsVideo(video, headers, subtitles);
     } else if (videoRef.current) {
@@ -1113,6 +1319,8 @@ const VideoPlayer: React.FC<{
     }
   };
 
+  pauseRef.current = pauseVideo;
+
   // touchscreen (Android): a tap on empty space shows / hides the controls;
   // play and pause only from the play button
   const isTouch = (process as any).platform === 'android';
@@ -1150,6 +1358,7 @@ const VideoPlayer: React.FC<{
     !isWindowActive() &&
     !awayRef.current.wanted &&
     getAwayMode() !== 'off' &&
+    !castRef.current &&
     !document.pictureInPictureElement;
   awayRef.current.leave = async () => {
     if (!awayRef.current.hold()) return;
@@ -1904,6 +2113,7 @@ const VideoPlayer: React.FC<{
     startAt?: number,
   ) => {
     setEpisodeNumber(episodeToPlay);
+    episodeRef.current = episodeToPlay; // the TV's title is read before the next render
     setEpisodeTitle(episodes?.[episodeToPlay]?.title?.en ?? `Episode ${episodeToPlay}`);
     setEpisodeDescription(episodes?.[episodeToPlay]?.summary ?? '');
     setShowNextEpisodeButton(canNextEpisode(episodeToPlay));
@@ -1913,6 +2123,11 @@ const VideoPlayer: React.FC<{
     const embed = (source as any).embed as string | undefined;
     if (embed) {
       destroyHls();
+      playingRef.current = null;
+      if (castRef.current) {
+        endCast();
+        toast("Casting stopped: this source uses a web player, which can't be cast", { id: 'cast', duration: 6000 });
+      }
       videoRef.current?.pause();
       setEmbedNoSandbox(!!(source as any).embedNoSandbox);
       setEmbedUrl(embed);
@@ -2177,11 +2392,35 @@ const VideoPlayer: React.FC<{
       loading={!!loading}
       progress={duration ? (currentTime ?? 0) / duration : 0}
       onToggle={togglePlaying}
-      onHidden={() => !embedUrl && pauseVideo()}
+      // while casting it's only the remote: the TV keeps playing
+      onHidden={() => !castTarget && !embedUrl && pauseVideo()}
       onExpand={leaveMini}
       onClose={() => exitRef.current()}
     />
   );
+
+  // the floating window and the casting notification, outside the app
+  usePhonePlayer({
+    videoRef,
+    show,
+    casting: !!castTarget,
+    embed: embedUrl ? (embedWaits || loading ? 'waiting' : 'open') : null,
+    title: titleText(listAnime.media.title) || 'Hoshi',
+    episode: episodeNumber ? `Episode ${episodeNumber}` : '',
+    image: listAnime.media.coverImage?.extraLarge ?? listAnime.media.coverImage?.large ?? undefined,
+    onPlay: playVideo,
+    onPause: () => {
+      if (!embedUrl) {
+        pauseVideo();
+        return;
+      }
+      // a web player can only be stopped by taking it away, until Play
+      startPaused(true);
+      setReleased((count) => count + 1);
+    },
+    onNext: showNextEpisodeButton ? () => changeEpisode(episodeNumber + 1) : undefined,
+    onStopCast: () => endCast(),
+  });
 
   return ReactDOM.createPortal(
     show && (
@@ -2373,6 +2612,10 @@ const VideoPlayer: React.FC<{
                   ? wrongShow
                   : undefined
               }
+              castTarget={castTarget}
+              castConnecting={castConnecting}
+              onCast={startCast}
+              onCastStop={() => endCast()}
             />
             <MidControls
               videoRef={videoRef}
@@ -2396,6 +2639,22 @@ const VideoPlayer: React.FC<{
               onDblClick={toggleFullScreenWithoutPropagation}
             />
           </div>
+          {castTarget && (
+            <div className="cast-screen">
+              {(listAnime.media.bannerImage || listAnime.media.coverImage?.extraLarge) && (
+                <img
+                  className="cast-art"
+                  src={listAnime.media.bannerImage || listAnime.media.coverImage?.extraLarge}
+                  alt=""
+                />
+              )}
+              <div>
+                Playing on {castTarget.name}
+                <br />
+                <small>Keep Hoshi open: it sends the video to the TV</small>
+              </div>
+            </div>
+          )}
           <video
             id="video"
             playsInline
@@ -2437,7 +2696,7 @@ const VideoPlayer: React.FC<{
           <DebandLayer
             videoRef={videoRef}
             // the plain video only: Anime4K debands it itself
-            enabled={!mini && debandOn && upscaleMode === 'off'}
+            enabled={!castTarget && !mini && debandOn && upscaleMode === 'off'}
             onError={(error) => {
               logError('Debanding failed', String(error));
               toast.error(`Debanding is not available: ${error instanceof Error ? error.message : String(error)}`, {

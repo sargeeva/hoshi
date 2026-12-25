@@ -73,6 +73,18 @@
   cursor: default;
 }
 
+/* a phone held upright: the button is not at the edge, the menu is as wide as the screen */
+@media (max-width: 600px) {
+  .cast-content {
+    position: static;
+  }
+
+  .cast-menu {
+    right: 12px;
+    width: min(300px, calc(100vw - 24px));
+  }
+}
+
 /* covers the (empty) video while the TV has the picture; under the controls */
 .cast-screen {
   position: absolute;

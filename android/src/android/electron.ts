@@ -96,6 +96,13 @@ const handlers: Record<string, (...args: any[]) => any> = {
   torrent: (cmd: string, args?: unknown) => import('./engine').then((m) => m.torrentCommand(cmd, args)),
   // no folder picking on Android (downloads go to the app's cache or RAM)
   'torrent-pick-folder': () => null,
+  // casting to a TV (cast.ts)
+  ...Object.fromEntries(
+    ['cast-find', 'cast-connect', 'cast-load', 'cast-command', 'cast-stop'].map((channel) => [
+      channel,
+      (...args: any[]) => import('./cast').then((m) => m.castHandlers(emit)[channel](...args)),
+    ]),
+  ),
 };
 
 export const ipcRenderer = {

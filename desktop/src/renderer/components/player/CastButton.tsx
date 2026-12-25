@@ -3,7 +3,7 @@ import './styles/Cast.css';
 import { ipcRenderer } from 'electron';
 import { useEffect, useRef, useState } from 'react';
 
-import { CastTarget } from './castVideo';
+import { CastTarget, cleanError } from './castVideo';
 
 /** the cast symbol; filled while casting */
 export const CastIcon: React.FC<{ active?: boolean }> = ({ active }) => (
@@ -24,13 +24,18 @@ const CastButton: React.FC<{
 }> = ({ target, connecting, show, onShow, onPick, onStop }) => {
   const [devices, setDevices] = useState<CastTarget[]>([]);
   const [searching, setSearching] = useState(false);
+  const [problem, setProblem] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
 
   const search = () => {
     setSearching(true);
+    setProblem('');
     ipcRenderer
       .invoke('cast-find')
-      .catch((error) => console.log('Looking for TVs failed', error))
+      .catch((error) => {
+        console.log('Looking for TVs failed', error);
+        setProblem(cleanError(error));
+      })
       .finally(() => setSearching(false));
   };
 
@@ -95,7 +100,10 @@ const CastButton: React.FC<{
           {!searching && !devices.length && !target && (
             <>
               <p className="cast-note">
-                No Chromecast or Google TV found. It has to be on and on the same network as this PC.
+                {problem ||
+                  `No Chromecast or Google TV found. It has to be on and on the same network as this ${
+                    (process as any).platform === 'android' ? 'phone' : 'PC'
+                  }.`}
               </p>
               <button className="cast-row" onClick={search}>
                 Search again

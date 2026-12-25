@@ -36,7 +36,7 @@ interface Tv {
   loadId: number;
 }
 
-const cleanError = (error: unknown) =>
+export const cleanError = (error: unknown) =>
   String((error as any)?.message ?? error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 export class CastVideo {

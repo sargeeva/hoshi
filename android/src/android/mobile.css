@@ -771,3 +771,66 @@ body.android .discussions-bar a { min-height: 40px; display: inline-flex; align-
 body.android .forum-comment { padding: 11px 12px; }
 body.android .forum-comment.reply { padding: 2px 0 2px 10px; }
 body.android .forum-comment.reply.deep { padding-left: 0; }
+
+/* held upright, seven buttons (with casting) have to fit beside the title */
+@media (max-width: 480px) and (orientation: portrait) {
+  body.android .container .up-controls .right {
+    gap: 0;
+    margin-right: -8px;
+  }
+
+  body.android .container .up-controls .right .b-player {
+    width: 40px;
+    padding: 0;
+  }
+}
+
+/* the floating window over other apps (usePhonePlayer.ts): only the picture */
+html.floating body .container,
+html.floating body .container.mini {
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 200000 !important;
+  border-radius: 0;
+  transform: none !important;
+  transition: none !important;
+}
+
+html.floating body .embed-player,
+html.floating body .embed-player.mini {
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 200000 !important;
+  border-radius: 0;
+  transform: none !important;
+  transition: none !important;
+}
+
+html.floating .embed-player ~ .container,
+html.floating .embed-player .embed-topbar,
+html.floating .embed-player .mini-controls,
+html.floating .embed-player .mini-resize,
+html.floating .container .up-controls,
+html.floating .container .mid-controls,
+html.floating .container .bottom-controls,
+html.floating .container .shadow-controls,
+html.floating .container .pause-info,
+html.floating .container .skip-button,
+html.floating .container .mini-controls,
+html.floating .container .mini-resize,
+html.floating nav.main {
+  display: none !important;
+}
+
+html.floating body.android::after {
+  display: none !important;
+}
+
+/* (a frame is 150px tall unless told otherwise) */
+html.floating .embed-player .embed-frame {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}

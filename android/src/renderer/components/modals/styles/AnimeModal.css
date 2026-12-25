@@ -790,7 +790,8 @@
   contain: layout;
 }
 
-html:has(.modal-page-wrapper.show-page > .anime-page.full):not(:has(.modal-page-wrapper.show-page > .sizeable-content))
+/* (the full player has its own rule for this: MainNavbar.css) */
+html:not(.player-full):has(.modal-page-wrapper.show-page > .anime-page.full):not(:has(.modal-page-wrapper.show-page > .sizeable-content))
   nav.main {
   z-index: 21;
 }

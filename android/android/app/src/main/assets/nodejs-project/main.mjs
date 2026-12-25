@@ -518,7 +518,7 @@ var require_has_flag = __commonJS({
 var require_supports_color = __commonJS({
   "../../node_modules/supports-color/index.js"(exports, module) {
     "use strict";
-    var os5 = __require("os");
+    var os6 = __require("os");
     var tty = __require("tty");
     var hasFlag = require_has_flag();
     var { env } = process;
@@ -566,7 +566,7 @@ var require_supports_color = __commonJS({
         return min;
       }
       if (process.platform === "win32") {
-        const osRelease = os5.release().split(".");
+        const osRelease = os6.release().split(".");
         if (Number(osRelease[0]) >= 10 && Number(osRelease[2]) >= 10586) {
           return Number(osRelease[2]) >= 14931 ? 3 : 2;
         }
@@ -2801,13 +2801,13 @@ var require_k_bucket = __commonJS({
        * @return {Number} The number of contacts held in the tree
        */
       count() {
-        let count = 0;
+        let count2 = 0;
         for (const nodes = [this.root]; nodes.length > 0; ) {
           const node = nodes.pop();
           if (node.contacts === null) nodes.push(node.right, node.left);
-          else count += node.contacts.length;
+          else count2 += node.contacts.length;
         }
-        return count;
+        return count2;
       }
       /**
        * Determines whether the id at the bitIndex is 0 or 1.
@@ -2998,74 +2998,74 @@ var require_util = __commonJS({
 var require_encode = __commonJS({
   "node_modules/k-rpc-socket/node_modules/bencode/lib/encode.js"(exports, module) {
     var { getType: getType2 } = require_util();
-    function encode2(data, buffer, offset) {
+    function encode3(data, buffer, offset) {
       const buffers = [];
       let result = null;
-      encode2._encode(buffers, data);
+      encode3._encode(buffers, data);
       result = Buffer.concat(buffers);
-      encode2.bytes = result.length;
+      encode3.bytes = result.length;
       if (Buffer.isBuffer(buffer)) {
         result.copy(buffer, offset);
         return buffer;
       }
       return result;
     }
-    encode2.bytes = -1;
-    encode2._floatConversionDetected = false;
-    encode2._encode = function(buffers, data) {
+    encode3.bytes = -1;
+    encode3._floatConversionDetected = false;
+    encode3._encode = function(buffers, data) {
       if (data == null) {
         return;
       }
       switch (getType2(data)) {
         case "buffer":
-          encode2.buffer(buffers, data);
+          encode3.buffer(buffers, data);
           break;
         case "object":
-          encode2.dict(buffers, data);
+          encode3.dict(buffers, data);
           break;
         case "map":
-          encode2.dictMap(buffers, data);
+          encode3.dictMap(buffers, data);
           break;
         case "array":
-          encode2.list(buffers, data);
+          encode3.list(buffers, data);
           break;
         case "set":
-          encode2.listSet(buffers, data);
+          encode3.listSet(buffers, data);
           break;
         case "string":
-          encode2.string(buffers, data);
+          encode3.string(buffers, data);
           break;
         case "number":
-          encode2.number(buffers, data);
+          encode3.number(buffers, data);
           break;
         case "boolean":
-          encode2.number(buffers, data);
+          encode3.number(buffers, data);
           break;
         case "arraybufferview":
-          encode2.buffer(buffers, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+          encode3.buffer(buffers, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
           break;
         case "arraybuffer":
-          encode2.buffer(buffers, Buffer.from(data));
+          encode3.buffer(buffers, Buffer.from(data));
           break;
       }
     };
     var buffE2 = Buffer.from("e");
     var buffD2 = Buffer.from("d");
     var buffL2 = Buffer.from("l");
-    encode2.buffer = function(buffers, data) {
+    encode3.buffer = function(buffers, data) {
       buffers.push(Buffer.from(data.length + ":"), data);
     };
-    encode2.string = function(buffers, data) {
+    encode3.string = function(buffers, data) {
       buffers.push(Buffer.from(Buffer.byteLength(data) + ":" + data));
     };
-    encode2.number = function(buffers, data) {
+    encode3.number = function(buffers, data) {
       const maxLo = 2147483648;
       const hi = data / maxLo << 0;
       const lo = data % maxLo << 0;
       const val = hi * maxLo + lo;
       buffers.push(Buffer.from("i" + val + "e"));
-      if (val !== data && !encode2._floatConversionDetected) {
-        encode2._floatConversionDetected = true;
+      if (val !== data && !encode3._floatConversionDetected) {
+        encode3._floatConversionDetected = true;
         console.warn(
           'WARNING: Possible data corruption detected with value "' + data + '":',
           'Bencoding only defines support for integers, value was converted to "' + val + '"'
@@ -3073,7 +3073,7 @@ var require_encode = __commonJS({
         console.trace();
       }
     };
-    encode2.dict = function(buffers, data) {
+    encode3.dict = function(buffers, data) {
       buffers.push(buffD2);
       let j = 0;
       let k;
@@ -3082,40 +3082,40 @@ var require_encode = __commonJS({
       for (; j < kl; j++) {
         k = keys[j];
         if (data[k] == null) continue;
-        encode2.string(buffers, k);
-        encode2._encode(buffers, data[k]);
+        encode3.string(buffers, k);
+        encode3._encode(buffers, data[k]);
       }
       buffers.push(buffE2);
     };
-    encode2.dictMap = function(buffers, data) {
+    encode3.dictMap = function(buffers, data) {
       buffers.push(buffD2);
       const keys = Array.from(data.keys()).sort();
       for (const key of keys) {
         if (data.get(key) == null) continue;
-        Buffer.isBuffer(key) ? encode2._encode(buffers, key) : encode2.string(buffers, String(key));
-        encode2._encode(buffers, data.get(key));
+        Buffer.isBuffer(key) ? encode3._encode(buffers, key) : encode3.string(buffers, String(key));
+        encode3._encode(buffers, data.get(key));
       }
       buffers.push(buffE2);
     };
-    encode2.list = function(buffers, data) {
+    encode3.list = function(buffers, data) {
       let i2 = 0;
       const c = data.length;
       buffers.push(buffL2);
       for (; i2 < c; i2++) {
         if (data[i2] == null) continue;
-        encode2._encode(buffers, data[i2]);
+        encode3._encode(buffers, data[i2]);
       }
       buffers.push(buffE2);
     };
-    encode2.listSet = function(buffers, data) {
+    encode3.listSet = function(buffers, data) {
       buffers.push(buffL2);
       for (const item of data) {
         if (item == null) continue;
-        encode2._encode(buffers, item);
+        encode3._encode(buffers, item);
       }
       buffers.push(buffE2);
     };
-    module.exports = encode2;
+    module.exports = encode3;
   }
 });
 
@@ -3150,7 +3150,7 @@ var require_decode = __commonJS({
       }
       return sum * sign;
     }
-    function decode3(data, start, end, encoding) {
+    function decode4(data, start, end, encoding) {
       if (data == null || data.length === 0) {
         return null;
       }
@@ -3162,32 +3162,32 @@ var require_decode = __commonJS({
         encoding = end;
         end = void 0;
       }
-      decode3.position = 0;
-      decode3.encoding = encoding || null;
-      decode3.data = !Buffer.isBuffer(data) ? Buffer.from(data) : data.slice(start, end);
-      decode3.bytes = decode3.data.length;
-      return decode3.next();
+      decode4.position = 0;
+      decode4.encoding = encoding || null;
+      decode4.data = !Buffer.isBuffer(data) ? Buffer.from(data) : data.slice(start, end);
+      decode4.bytes = decode4.data.length;
+      return decode4.next();
     }
-    decode3.bytes = 0;
-    decode3.position = 0;
-    decode3.data = null;
-    decode3.encoding = null;
-    decode3.next = function() {
-      switch (decode3.data[decode3.position]) {
+    decode4.bytes = 0;
+    decode4.position = 0;
+    decode4.data = null;
+    decode4.encoding = null;
+    decode4.next = function() {
+      switch (decode4.data[decode4.position]) {
         case DICTIONARY_START2:
-          return decode3.dictionary();
+          return decode4.dictionary();
         case LIST_START2:
-          return decode3.list();
+          return decode4.list();
         case INTEGER_START2:
-          return decode3.integer();
+          return decode4.integer();
         default:
-          return decode3.buffer();
+          return decode4.buffer();
       }
     };
-    decode3.find = function(chr) {
-      let i2 = decode3.position;
-      const c = decode3.data.length;
-      const d = decode3.data;
+    decode4.find = function(chr) {
+      let i2 = decode4.position;
+      const c = decode4.data.length;
+      const d = decode4.data;
       while (i2 < c) {
         if (d[i2] === chr) return i2;
         i2++;
@@ -3196,38 +3196,38 @@ var require_decode = __commonJS({
         'Invalid data: Missing delimiter "' + String.fromCharCode(chr) + '" [0x' + chr.toString(16) + "]"
       );
     };
-    decode3.dictionary = function() {
-      decode3.position++;
+    decode4.dictionary = function() {
+      decode4.position++;
       const dict = {};
-      while (decode3.data[decode3.position] !== END_OF_TYPE2) {
-        dict[decode3.buffer()] = decode3.next();
+      while (decode4.data[decode4.position] !== END_OF_TYPE2) {
+        dict[decode4.buffer()] = decode4.next();
       }
-      decode3.position++;
+      decode4.position++;
       return dict;
     };
-    decode3.list = function() {
-      decode3.position++;
+    decode4.list = function() {
+      decode4.position++;
       const lst = [];
-      while (decode3.data[decode3.position] !== END_OF_TYPE2) {
-        lst.push(decode3.next());
+      while (decode4.data[decode4.position] !== END_OF_TYPE2) {
+        lst.push(decode4.next());
       }
-      decode3.position++;
+      decode4.position++;
       return lst;
     };
-    decode3.integer = function() {
-      const end = decode3.find(END_OF_TYPE2);
-      const number = getIntFromBuffer2(decode3.data, decode3.position + 1, end);
-      decode3.position += end + 1 - decode3.position;
+    decode4.integer = function() {
+      const end = decode4.find(END_OF_TYPE2);
+      const number = getIntFromBuffer2(decode4.data, decode4.position + 1, end);
+      decode4.position += end + 1 - decode4.position;
       return number;
     };
-    decode3.buffer = function() {
-      let sep = decode3.find(STRING_DELIM2);
-      const length = getIntFromBuffer2(decode3.data, decode3.position, sep);
+    decode4.buffer = function() {
+      let sep = decode4.find(STRING_DELIM2);
+      const length = getIntFromBuffer2(decode4.data, decode4.position, sep);
       const end = ++sep + length;
-      decode3.position = end;
-      return decode3.encoding ? decode3.data.toString(decode3.encoding, sep, end) : decode3.data.slice(sep, end);
+      decode4.position = end;
+      return decode4.encoding ? decode4.data.toString(decode4.encoding, sep, end) : decode4.data.slice(sep, end);
     };
-    module.exports = decode3;
+    module.exports = decode4;
   }
 });
 
@@ -3312,12 +3312,12 @@ var require_lib = __commonJS({
 // node_modules/k-rpc-socket/index.js
 var require_k_rpc_socket = __commonJS({
   "node_modules/k-rpc-socket/index.js"(exports, module) {
-    var dgram6 = __require("dgram");
+    var dgram7 = __require("dgram");
     var bencode = require_lib();
     var isIP3 = __require("net").isIP;
     var dns = __require("dns");
     var util = __require("util");
-    var events = __require("events");
+    var events2 = __require("events");
     var ETIMEDOUT = new Error("Query timed out");
     ETIMEDOUT.code = "ETIMEDOUT";
     var EUNEXPECTEDNODE = new Error("Unexpected node id");
@@ -3331,7 +3331,7 @@ var require_k_rpc_socket = __commonJS({
       this.inflight = 0;
       this.destroyed = false;
       this.isIP = opts.isIP || isIP3;
-      this.socket = opts.socket || dgram6.createSocket("udp4");
+      this.socket = opts.socket || dgram7.createSocket("udp4");
       this.socket.on("message", onmessage);
       this.socket.on("error", onerror);
       this.socket.on("listening", onlistening);
@@ -3339,7 +3339,7 @@ var require_k_rpc_socket = __commonJS({
       this._ids = [];
       this._reqs = [];
       this._timer = setInterval(check, Math.floor(this.timeout / 4));
-      events.EventEmitter.call(this);
+      events2.EventEmitter.call(this);
       function check() {
         var missing = self2.inflight;
         if (!missing) return;
@@ -3416,7 +3416,7 @@ var require_k_rpc_socket = __commonJS({
         }
       }
     }
-    util.inherits(RPC, events.EventEmitter);
+    util.inherits(RPC, events2.EventEmitter);
     RPC.prototype.address = function() {
       return this.socket.address();
     };
@@ -3440,14 +3440,14 @@ var require_k_rpc_socket = __commonJS({
       for (var i2 = 0; i2 < this._ids.length; i2++) this._cancel(i2);
       this.socket.close();
     };
-    RPC.prototype.query = function(peer, query, cb) {
+    RPC.prototype.query = function(peer, query2, cb) {
       if (!cb) cb = noop9;
-      if (!this.isIP(peer.host)) return this._resolveAndQuery(peer, query, cb);
+      if (!this.isIP(peer.host)) return this._resolveAndQuery(peer, query2, cb);
       var message = {
         t: Buffer.allocUnsafe(2),
         y: "q",
-        q: query.q,
-        a: query.a
+        q: query2.q,
+        a: query2.a
       };
       var req = {
         ttl: 4,
@@ -3482,12 +3482,12 @@ var require_k_rpc_socket = __commonJS({
         this.emit("postupdate");
       }
     };
-    RPC.prototype._resolveAndQuery = function(peer, query, cb) {
+    RPC.prototype._resolveAndQuery = function(peer, query2, cb) {
       var self2 = this;
       dns.lookup(peer.host, function(err, ip) {
         if (err) return cb(err);
         if (self2.destroyed) return cb(new Error("k-rpc-socket is destroyed"));
-        self2.query({ host: ip, port: peer.port }, query, cb);
+        self2.query({ host: ip, port: peer.port }, query2, cb);
       });
     };
     function noop9() {
@@ -3500,7 +3500,7 @@ var require_k_rpc = __commonJS({
   "node_modules/k-rpc/index.js"(exports, module) {
     var socket = require_k_rpc_socket();
     var KBucket2 = require_k_bucket();
-    var events = __require("events");
+    var events2 = __require("events");
     var randombytes2 = require_randombytes();
     var util = __require("util");
     var K = 20;
@@ -3532,7 +3532,7 @@ var require_k_rpc = __commonJS({
       this.socket.on("error", onerror);
       this.socket.on("update", onupdate);
       this.socket.on("listening", onlistening);
-      events.EventEmitter.call(this);
+      events2.EventEmitter.call(this);
       this.clear();
       function onupdate() {
         while (self2.pending.length && self2.socket.inflight < self2.concurrency) {
@@ -3549,9 +3549,9 @@ var require_k_rpc = __commonJS({
       function onwarning(err) {
         self2.emit("warning", err);
       }
-      function onquery(query, peer) {
-        addNode(query.a, peer);
-        self2.emit("query", query, peer);
+      function onquery(query2, peer) {
+        addNode(query2.a, peer);
+        self2.emit("query", query2, peer);
       }
       function onresponse(reply, peer) {
         addNode(reply.r, peer);
@@ -3573,18 +3573,18 @@ var require_k_rpc = __commonJS({
         }
       }
     }
-    util.inherits(RPC, events.EventEmitter);
-    RPC.prototype.response = function(node, query, response, nodes, cb) {
+    util.inherits(RPC, events2.EventEmitter);
+    RPC.prototype.response = function(node, query2, response, nodes, cb) {
       if (typeof nodes === "function") {
         cb = nodes;
         nodes = null;
       }
       if (!response.id) response.id = this.id;
       if (nodes) response.nodes = encodeNodes(nodes, this._idLength);
-      this.socket.response(node, query, response, cb);
+      this.socket.response(node, query2, response, cb);
     };
-    RPC.prototype.error = function(node, query, error, cb) {
-      this.socket.error(node, query, error, cb);
+    RPC.prototype.error = function(node, query2, error, cb) {
+      this.socket.error(node, query2, error, cb);
     };
     RPC.prototype.bind = function() {
       this.socket.bind.apply(this.socket, arguments);
@@ -3656,7 +3656,7 @@ var require_k_rpc = __commonJS({
     RPC.prototype._closest = function(target, message, background, visit, cb) {
       if (!cb) cb = noop9;
       var self2 = this;
-      var count = 0;
+      var count2 = 0;
       var queried = {};
       var pending = 0;
       var once6 = true;
@@ -3696,7 +3696,7 @@ var require_k_rpc = __commonJS({
         }
       }
       function done() {
-        cb(null, count);
+        cb(null, count2);
       }
       function bootstrap() {
         if (!once6) return;
@@ -3717,7 +3717,7 @@ var require_k_rpc = __commonJS({
         var r2 = res && res.r;
         if (!r2) return kick();
         if (!err && isNodeId(r2.id, self2._idLength)) {
-          count++;
+          count2++;
           add({
             id: r2.id,
             port: peer.port,
@@ -3888,21 +3888,21 @@ var require_inherits = __commonJS({
 // node_modules/lru/index.js
 var require_lru = __commonJS({
   "node_modules/lru/index.js"(exports, module) {
-    var events = __require("events");
+    var events2 = __require("events");
     var inherits = require_inherits();
     module.exports = LRU3;
     function LRU3(opts) {
       if (!(this instanceof LRU3)) return new LRU3(opts);
       if (typeof opts === "number") opts = { max: opts };
       if (!opts) opts = {};
-      events.EventEmitter.call(this);
+      events2.EventEmitter.call(this);
       this.cache = {};
       this.head = this.tail = null;
       this.length = 0;
       this.max = opts.max || 1e3;
       this.maxAge = opts.maxAge || 0;
     }
-    inherits(LRU3, events.EventEmitter);
+    inherits(LRU3, events2.EventEmitter);
     Object.defineProperty(LRU3.prototype, "keys", {
       get: function() {
         return Object.keys(this.cache);
@@ -11786,14 +11786,14 @@ var require_netmask4 = __commonJS({
       }
     }
     var Netmask4Impl = class _Netmask4Impl {
-      constructor(net3, mask) {
-        if (typeof net3 !== "string") {
+      constructor(net4, mask) {
+        if (typeof net4 !== "string") {
           throw new Error("Missing `net' parameter");
         }
         let maskStr = mask;
         if (!maskStr) {
-          const parts = net3.split("/", 2);
-          net3 = parts[0];
+          const parts = net4.split("/", 2);
+          net4 = parts[0];
           maskStr = parts[1];
         }
         if (!maskStr) {
@@ -11822,9 +11822,9 @@ var require_netmask4 = __commonJS({
           throw new Error("Invalid mask: empty");
         }
         try {
-          this.netLong = (ip2long(net3) & this.maskLong) >>> 0;
+          this.netLong = (ip2long(net4) & this.maskLong) >>> 0;
         } catch (error) {
-          throw new Error("Invalid net address: " + net3);
+          throw new Error("Invalid net address: " + net4);
         }
         if (isNaN(this.bitmask) || this.bitmask < 0 || this.bitmask > 32) {
           throw new Error("Invalid mask for ip4: " + maskStr);
@@ -11847,8 +11847,8 @@ var require_netmask4 = __commonJS({
           return (ip2long(ip) & this.maskLong) >>> 0 === (this.netLong & this.maskLong) >>> 0;
         }
       }
-      next(count = 1) {
-        return new _Netmask4Impl(long2ip(this.netLong + this.size * count), this.mask);
+      next(count2 = 1) {
+        return new _Netmask4Impl(long2ip(this.netLong + this.size * count2), this.mask);
       }
       forEach(fn) {
         let long = ip2long(this.first);
@@ -11975,16 +11975,16 @@ var require_netmask6 = __commonJS({
       }
     }
     var Netmask6Impl = class _Netmask6Impl {
-      constructor(net3, mask) {
-        if (typeof net3 !== "string") {
+      constructor(net4, mask) {
+        if (typeof net4 !== "string") {
           throw new Error("Missing `net' parameter");
         }
         let prefixLen = mask;
         if (prefixLen === void 0 || prefixLen === null) {
-          const slashIdx = net3.indexOf("/");
+          const slashIdx = net4.indexOf("/");
           if (slashIdx !== -1) {
-            prefixLen = parseInt(net3.substring(slashIdx + 1), 10);
-            net3 = net3.substring(0, slashIdx);
+            prefixLen = parseInt(net4.substring(slashIdx + 1), 10);
+            net4 = net4.substring(0, slashIdx);
           } else {
             prefixLen = 128;
           }
@@ -11999,9 +11999,9 @@ var require_netmask6 = __commonJS({
           this.maskBigint = MAX_IPV6 >> BigInt(128 - this.bitmask) << BigInt(128 - this.bitmask);
         }
         try {
-          this.netBigint = ip6bigint(net3) & this.maskBigint;
+          this.netBigint = ip6bigint(net4) & this.maskBigint;
         } catch (error) {
-          throw new Error("Invalid IPv6 net address: " + net3);
+          throw new Error("Invalid IPv6 net address: " + net4);
         }
         this.size = Number(1n << BigInt(128 - this.bitmask));
         this.base = bigint2ip6(this.netBigint);
@@ -12024,9 +12024,9 @@ var require_netmask6 = __commonJS({
           return (addr & this.maskBigint) === this.netBigint;
         }
       }
-      next(count = 1) {
+      next(count2 = 1) {
         const sizeBig = 1n << BigInt(128 - this.bitmask);
-        return new _Netmask6Impl(bigint2ip6(this.netBigint + sizeBig * BigInt(count)), this.bitmask);
+        return new _Netmask6Impl(bigint2ip6(this.netBigint + sizeBig * BigInt(count2)), this.bitmask);
       }
       forEach(fn) {
         let addr = this.netBigint;
@@ -12062,15 +12062,15 @@ var require_netmask = __commonJS({
     } });
     var netmask6_1 = require_netmask6();
     var Netmask2 = class _Netmask {
-      constructor(net3, mask) {
-        if (typeof net3 !== "string") {
+      constructor(net4, mask) {
+        if (typeof net4 !== "string") {
           throw new Error("Missing `net' parameter");
         }
-        const addrPart = net3.indexOf("/") !== -1 ? net3.substring(0, net3.indexOf("/")) : net3;
+        const addrPart = net4.indexOf("/") !== -1 ? net4.substring(0, net4.indexOf("/")) : net4;
         if (addrPart.indexOf(":") !== -1) {
-          this._impl = new netmask6_1.Netmask6Impl(net3, mask);
+          this._impl = new netmask6_1.Netmask6Impl(net4, mask);
         } else {
-          this._impl = new netmask4_1.Netmask4Impl(net3, mask);
+          this._impl = new netmask4_1.Netmask4Impl(net4, mask);
         }
         this.base = this._impl.base;
         this.mask = this._impl.mask;
@@ -12106,8 +12106,8 @@ var require_netmask = __commonJS({
         }
         return this._impl.contains(ip);
       }
-      next(count = 1) {
-        const nextImpl = this._impl.next(count);
+      next(count2 = 1) {
+        const nextImpl = this._impl.next(count2);
         const result = new _Netmask(nextImpl.base, nextImpl.bitmask);
         return result;
       }
@@ -12369,38 +12369,38 @@ var require_tokenBucket = __commonJS({
        * @returns {Boolean} True if the callback was fired immediately, otherwise
        *  false.
        */
-      removeTokens: function(count, callback) {
+      removeTokens: function(count2, callback) {
         var self2 = this;
         if (!this.bucketSize) {
-          process.nextTick(callback.bind(null, null, count, Number.POSITIVE_INFINITY));
+          process.nextTick(callback.bind(null, null, count2, Number.POSITIVE_INFINITY));
           return true;
         }
-        if (count > this.bucketSize) {
-          process.nextTick(callback.bind(null, "Requested tokens " + count + " exceeds bucket size " + this.bucketSize, null));
+        if (count2 > this.bucketSize) {
+          process.nextTick(callback.bind(null, "Requested tokens " + count2 + " exceeds bucket size " + this.bucketSize, null));
           return false;
         }
         this.drip();
-        if (count > this.content)
+        if (count2 > this.content)
           return comeBackLater();
         if (this.parentBucket) {
-          return this.parentBucket.removeTokens(count, function(err, remainingTokens) {
+          return this.parentBucket.removeTokens(count2, function(err, remainingTokens) {
             if (err) return callback(err, null);
-            if (count > self2.content)
+            if (count2 > self2.content)
               return comeBackLater();
-            self2.content -= count;
+            self2.content -= count2;
             callback(null, Math.min(remainingTokens, self2.content));
           });
         } else {
-          this.content -= count;
+          this.content -= count2;
           process.nextTick(callback.bind(null, null, this.content));
           return true;
         }
         function comeBackLater() {
           var waitInterval = Math.ceil(
-            (count - self2.content) * (self2.interval / self2.tokensPerInterval)
+            (count2 - self2.content) * (self2.interval / self2.tokensPerInterval)
           );
           setTimeout(function() {
-            self2.removeTokens(count, callback);
+            self2.removeTokens(count2, callback);
           }, waitInterval);
           return false;
         }
@@ -12413,17 +12413,17 @@ var require_tokenBucket = __commonJS({
        * @param {Boolean} True if the tokens were successfully removed, otherwise
        *  false.
        */
-      tryRemoveTokens: function(count) {
+      tryRemoveTokens: function(count2) {
         if (!this.bucketSize)
           return true;
-        if (count > this.bucketSize)
+        if (count2 > this.bucketSize)
           return false;
         this.drip();
-        if (count > this.content)
+        if (count2 > this.content)
           return false;
-        if (this.parentBucket && !this.parentBucket.tryRemoveTokens(count))
+        if (this.parentBucket && !this.parentBucket.tryRemoveTokens(count2))
           return false;
-        this.content -= count;
+        this.content -= count2;
         return true;
       },
       /**
@@ -12494,11 +12494,11 @@ var require_rateLimiter = __commonJS({
        * @returns {Boolean} True if the callback was fired immediately, otherwise
        *  false.
        */
-      removeTokens: function(count, callback) {
-        if (count > this.tokenBucket.bucketSize) {
+      removeTokens: function(count2, callback) {
+        if (count2 > this.tokenBucket.bucketSize) {
           process.nextTick(callback.bind(
             null,
-            "Requested tokens " + count + " exceeds maximum tokens per interval " + this.tokenBucket.bucketSize,
+            "Requested tokens " + count2 + " exceeds maximum tokens per interval " + this.tokenBucket.bucketSize,
             null
           ));
           return false;
@@ -12509,7 +12509,7 @@ var require_rateLimiter = __commonJS({
           this.curIntervalStart = now;
           this.tokensThisInterval = 0;
         }
-        if (count > this.tokenBucket.tokensPerInterval - this.tokensThisInterval) {
+        if (count2 > this.tokenBucket.tokensPerInterval - this.tokensThisInterval) {
           if (this.fireImmediately) {
             process.nextTick(callback.bind(null, null, -1));
           } else {
@@ -12517,15 +12517,15 @@ var require_rateLimiter = __commonJS({
               this.curIntervalStart + this.tokenBucket.interval - now
             );
             setTimeout(function() {
-              self2.tokenBucket.removeTokens(count, afterTokensRemoved);
+              self2.tokenBucket.removeTokens(count2, afterTokensRemoved);
             }, waitInterval);
           }
           return false;
         }
-        return this.tokenBucket.removeTokens(count, afterTokensRemoved);
+        return this.tokenBucket.removeTokens(count2, afterTokensRemoved);
         function afterTokensRemoved(err, tokensRemaining) {
           if (err) return callback(err, null);
-          self2.tokensThisInterval += count;
+          self2.tokensThisInterval += count2;
           callback(null, tokensRemaining);
         }
       },
@@ -12538,19 +12538,19 @@ var require_rateLimiter = __commonJS({
        * @param {Boolean} True if the tokens were successfully removed, otherwise
        *  false.
        */
-      tryRemoveTokens: function(count) {
-        if (count > this.tokenBucket.bucketSize)
+      tryRemoveTokens: function(count2) {
+        if (count2 > this.tokenBucket.bucketSize)
           return false;
         var now = getMilliseconds();
         if (now < this.curIntervalStart || now - this.curIntervalStart >= this.tokenBucket.interval) {
           this.curIntervalStart = now;
           this.tokensThisInterval = 0;
         }
-        if (count > this.tokenBucket.tokensPerInterval - this.tokensThisInterval)
+        if (count2 > this.tokenBucket.tokensPerInterval - this.tokensThisInterval)
           return false;
-        var removed = this.tokenBucket.tryRemoveTokens(count);
+        var removed = this.tokenBucket.tryRemoveTokens(count2);
         if (removed) {
-          this.tokensThisInterval += count;
+          this.tokensThisInterval += count2;
         }
         return removed;
       },
@@ -14427,7 +14427,7 @@ var require_XMLCharacterData = __commonJS({
         XMLCharacterData2.prototype.clone = function() {
           return Object.create(this);
         };
-        XMLCharacterData2.prototype.substringData = function(offset, count) {
+        XMLCharacterData2.prototype.substringData = function(offset, count2) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
         XMLCharacterData2.prototype.appendData = function(arg2) {
@@ -14436,10 +14436,10 @@ var require_XMLCharacterData = __commonJS({
         XMLCharacterData2.prototype.insertData = function(offset, arg2) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
-        XMLCharacterData2.prototype.deleteData = function(offset, count) {
+        XMLCharacterData2.prototype.deleteData = function(offset, count2) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
-        XMLCharacterData2.prototype.replaceData = function(offset, count, arg2) {
+        XMLCharacterData2.prototype.replaceData = function(offset, count2, arg2) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
         XMLCharacterData2.prototype.isEqualNode = function(node) {
@@ -19328,7 +19328,7 @@ var require_parser = __commonJS({
   "node_modules/xml2js/lib/parser.js"(exports) {
     (function() {
       "use strict";
-      var bom, defaults, defineProperty, events, isEmpty, processItem, processors, sax, setImmediate2, bind = function(fn, me) {
+      var bom, defaults, defineProperty, events2, isEmpty, processItem, processors, sax, setImmediate2, bind = function(fn, me) {
         return function() {
           return fn.apply(me, arguments);
         };
@@ -19345,7 +19345,7 @@ var require_parser = __commonJS({
         return child;
       }, hasProp = {}.hasOwnProperty;
       sax = require_sax();
-      events = __require("events");
+      events2 = __require("events");
       bom = require_bom();
       processors = require_processors();
       setImmediate2 = __require("timers").setImmediate;
@@ -19683,7 +19683,7 @@ var require_parser = __commonJS({
           })(this));
         };
         return Parser;
-      })(events);
+      })(events2);
       exports.parseString = function(str, a, b) {
         var cb, options, parser;
         if (b != null) {
@@ -19860,9 +19860,9 @@ var require_cache_chunk_store = __commonJS({
 // node_modules/cpus/index.js
 var require_cpus = __commonJS({
   "node_modules/cpus/index.js"(exports, module) {
-    var os5 = __require("os");
+    var os6 = __require("os");
     module.exports = function cpus2() {
-      return os5.cpus();
+      return os6.cpus();
     };
   }
 });
@@ -21912,7 +21912,7 @@ var require_helpers2 = __commonJS({
     var constants_1 = require_constants3();
     var stream = __require("stream");
     var ip_address_1 = require_ip_address();
-    var net3 = __require("net");
+    var net4 = __require("net");
     function validateSocksClientOptions(options, acceptedCommands = ["connect", "bind", "associate"]) {
       if (!constants_1.SocksCommand[options.command]) {
         throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksCommand, options);
@@ -21991,10 +21991,10 @@ var require_helpers2 = __commonJS({
       return [octet1, octet2, octet3, octet4].join(".");
     }
     function ipToBuffer(ip) {
-      if (net3.isIPv4(ip)) {
+      if (net4.isIPv4(ip)) {
         const address = new ip_address_1.Address4(ip);
         return Buffer.from(address.toArray());
-      } else if (net3.isIPv6(ip)) {
+      } else if (net4.isIPv6(ip)) {
         const address = new ip_address_1.Address6(ip);
         return Buffer.from(address.canonicalForm().split(":").map((segment) => segment.padStart(4, "0")).join(""), "hex");
       } else {
@@ -22086,7 +22086,7 @@ var require_socksclient = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SocksClientError = exports.SocksClient = void 0;
     var events_1 = __require("events");
-    var net3 = __require("net");
+    var net4 = __require("net");
     var smart_buffer_1 = require_smartbuffer();
     var constants_1 = require_constants3();
     var helpers_1 = require_helpers2();
@@ -22209,10 +22209,10 @@ var require_socksclient = __commonJS({
         const buff = new smart_buffer_1.SmartBuffer();
         buff.writeUInt16BE(0);
         buff.writeUInt8(options.frameNumber || 0);
-        if (net3.isIPv4(options.remoteHost.host)) {
+        if (net4.isIPv4(options.remoteHost.host)) {
           buff.writeUInt8(constants_1.Socks5HostType.IPv4);
           buff.writeUInt32BE((0, helpers_1.ipv4ToInt32)(options.remoteHost.host));
-        } else if (net3.isIPv6(options.remoteHost.host)) {
+        } else if (net4.isIPv6(options.remoteHost.host)) {
           buff.writeUInt8(constants_1.Socks5HostType.IPv6);
           buff.writeBuffer((0, helpers_1.ipToBuffer)(options.remoteHost.host));
         } else {
@@ -22275,7 +22275,7 @@ var require_socksclient = __commonJS({
         if (existingSocket) {
           this.socket = existingSocket;
         } else {
-          this.socket = new net3.Socket();
+          this.socket = new net4.Socket();
         }
         this.socket.once("close", this.onClose);
         this.socket.once("error", this.onError);
@@ -22406,7 +22406,7 @@ var require_socksclient = __commonJS({
         buff.writeUInt8(4);
         buff.writeUInt8(constants_1.SocksCommand[this.options.command]);
         buff.writeUInt16BE(this.options.destination.port);
-        if (net3.isIPv4(this.options.destination.host)) {
+        if (net4.isIPv4(this.options.destination.host)) {
           buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
           buff.writeStringNT(userId);
         } else {
@@ -22584,10 +22584,10 @@ var require_socksclient = __commonJS({
         buff.writeUInt8(5);
         buff.writeUInt8(constants_1.SocksCommand[this.options.command]);
         buff.writeUInt8(0);
-        if (net3.isIPv4(this.options.destination.host)) {
+        if (net4.isIPv4(this.options.destination.host)) {
           buff.writeUInt8(constants_1.Socks5HostType.IPv4);
           buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
-        } else if (net3.isIPv6(this.options.destination.host)) {
+        } else if (net4.isIPv6(this.options.destination.host)) {
           buff.writeUInt8(constants_1.Socks5HostType.IPv6);
           buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
         } else {
@@ -25072,10 +25072,10 @@ var require_websocket = __commonJS({
     "use strict";
     var EventEmitter17 = __require("events");
     var https2 = __require("https");
-    var http5 = __require("http");
-    var net3 = __require("net");
+    var http7 = __require("http");
+    var net4 = __require("net");
     var querystring2 = __require("querystring");
-    var tls = __require("tls");
+    var tls2 = __require("tls");
     var { randomBytes: randomBytes2, createHash: createHash2 } = __require("crypto");
     var { Duplex: Duplex4, Readable: Readable3 } = __require("stream");
     var { URL: URL2 } = __require("url");
@@ -25631,7 +25631,7 @@ var require_websocket = __commonJS({
       }
       const defaultPort = isSecure ? 443 : 80;
       const key = randomBytes2(16).toString("base64");
-      const request = isSecure ? https2.request : http5.request;
+      const request = isSecure ? https2.request : http7.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
       opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
@@ -25858,14 +25858,14 @@ var require_websocket = __commonJS({
     }
     function netConnect(options) {
       options.path = options.socketPath;
-      return net3.connect(options);
+      return net4.connect(options);
     }
     function tlsConnect(options) {
       options.path = void 0;
       if (!options.servername && options.servername !== "") {
-        options.servername = net3.isIP(options.host) ? "" : options.host;
+        options.servername = net4.isIP(options.host) ? "" : options.host;
       }
-      return tls.connect(options);
+      return tls2.connect(options);
     }
     function abortHandshake(websocket, stream, message) {
       websocket._readyState = WebSocket4.CLOSING;
@@ -26166,7 +26166,7 @@ var require_websocket_server = __commonJS({
   "node_modules/@thaunknown/simple-websocket/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter17 = __require("events");
-    var http5 = __require("http");
+    var http7 = __require("http");
     var { Duplex: Duplex4 } = __require("stream");
     var { createHash: createHash2 } = __require("crypto");
     var extension3 = require_extension();
@@ -26250,8 +26250,8 @@ var require_websocket_server = __commonJS({
           );
         }
         if (options.port != null) {
-          this._server = http5.createServer((req, res) => {
-            const body = http5.STATUS_CODES[426];
+          this._server = http7.createServer((req, res) => {
+            const body = http7.STATUS_CODES[426];
             res.writeHead(426, {
               Connection: "Upgrade",
               "Content-Length": body.length,
@@ -26544,7 +26544,7 @@ var require_websocket_server = __commonJS({
       this.destroy();
     }
     function abortHandshake(socket, code, message, headers) {
-      message = message || http5.STATUS_CODES[code];
+      message = message || http7.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
@@ -26553,7 +26553,7 @@ var require_websocket_server = __commonJS({
       };
       socket.once("finish", socket.destroy);
       socket.end(
-        `HTTP/1.1 ${code} ${http5.STATUS_CODES[code]}\r
+        `HTTP/1.1 ${code} ${http7.STATUS_CODES[code]}\r
 ` + Object.keys(headers).map((h2) => `${h2}: ${headers[h2]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
@@ -29640,10 +29640,10 @@ var require_websocket2 = __commonJS({
     "use strict";
     var EventEmitter17 = __require("events");
     var https2 = __require("https");
-    var http5 = __require("http");
-    var net3 = __require("net");
+    var http7 = __require("http");
+    var net4 = __require("net");
     var querystring2 = __require("querystring");
-    var tls = __require("tls");
+    var tls2 = __require("tls");
     var { randomBytes: randomBytes2, createHash: createHash2 } = __require("crypto");
     var { Duplex: Duplex4, Readable: Readable3 } = __require("stream");
     var { URL: URL2 } = __require("url");
@@ -30199,7 +30199,7 @@ var require_websocket2 = __commonJS({
       }
       const defaultPort = isSecure ? 443 : 80;
       const key = randomBytes2(16).toString("base64");
-      const request = isSecure ? https2.request : http5.request;
+      const request = isSecure ? https2.request : http7.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
       opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
@@ -30426,14 +30426,14 @@ var require_websocket2 = __commonJS({
     }
     function netConnect(options) {
       options.path = options.socketPath;
-      return net3.connect(options);
+      return net4.connect(options);
     }
     function tlsConnect(options) {
       options.path = void 0;
       if (!options.servername && options.servername !== "") {
-        options.servername = net3.isIP(options.host) ? "" : options.host;
+        options.servername = net4.isIP(options.host) ? "" : options.host;
       }
-      return tls.connect(options);
+      return tls2.connect(options);
     }
     function abortHandshake(websocket, stream, message) {
       websocket._readyState = WebSocket4.CLOSING;
@@ -30734,7 +30734,7 @@ var require_websocket_server2 = __commonJS({
   "node_modules/bittorrent-tracker/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter17 = __require("events");
-    var http5 = __require("http");
+    var http7 = __require("http");
     var { Duplex: Duplex4 } = __require("stream");
     var { createHash: createHash2 } = __require("crypto");
     var extension3 = require_extension2();
@@ -30818,8 +30818,8 @@ var require_websocket_server2 = __commonJS({
           );
         }
         if (options.port != null) {
-          this._server = http5.createServer((req, res) => {
-            const body = http5.STATUS_CODES[426];
+          this._server = http7.createServer((req, res) => {
+            const body = http7.STATUS_CODES[426];
             res.writeHead(426, {
               Connection: "Upgrade",
               "Content-Length": body.length,
@@ -31112,7 +31112,7 @@ var require_websocket_server2 = __commonJS({
       this.destroy();
     }
     function abortHandshake(socket, code, message, headers) {
-      message = message || http5.STATUS_CODES[code];
+      message = message || http7.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
@@ -31121,7 +31121,7 @@ var require_websocket_server2 = __commonJS({
       };
       socket.once("finish", socket.destroy);
       socket.end(
-        `HTTP/1.1 ${code} ${http5.STATUS_CODES[code]}\r
+        `HTTP/1.1 ${code} ${http7.STATUS_CODES[code]}\r
 ` + Object.keys(headers).map((h2) => `${h2}: ${headers[h2]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
@@ -31163,7 +31163,7 @@ var require_ip = __commonJS({
   "node_modules/ip/lib/ip.js"(exports) {
     var ip = exports;
     var { Buffer: Buffer6 } = __require("buffer");
-    var os5 = __require("os");
+    var os6 = __require("os");
     ip.toBuffer = function(ip2, buff, offset) {
       offset = ~~offset;
       let result;
@@ -31426,7 +31426,7 @@ var require_ip = __commonJS({
       return family === "ipv4" ? "127.0.0.1" : "fe80::1";
     };
     ip.address = function(name, family) {
-      const interfaces = os5.networkInterfaces();
+      const interfaces = os6.networkInterfaces();
       family = _normalizeFamily(family);
       if (name && name !== "private" && name !== "public") {
         const res = interfaces[name].filter((details) => {
@@ -34800,13 +34800,13 @@ var require_stream_writable = __commonJS({
         var buffer = new Array(l);
         var holder = state.corkedRequestsFree;
         holder.entry = entry;
-        var count = 0;
+        var count2 = 0;
         var allBuffers = true;
         while (entry) {
-          buffer[count] = entry;
+          buffer[count2] = entry;
           if (!entry.isBuf) allBuffers = false;
           entry = entry.next;
-          count += 1;
+          count2 += 1;
         }
         buffer.allBuffers = allBuffers;
         doWrite(stream, state, true, state.length, buffer, "", holder.finish);
@@ -39120,8 +39120,8 @@ var DHT = class extends EventEmitter {
       self2._setBucketCheckInterval();
       self2.emit("listening");
     }
-    function onquery(query, peer) {
-      self2._onquery(query, peer);
+    function onquery(query2, peer) {
+      self2._onquery(query2, peer);
     }
     function rotateSecrets() {
       self2._rotateSecrets();
@@ -39463,94 +39463,94 @@ var DHT = class extends EventEmitter {
       if (cb) cb();
     });
   }
-  _onquery(query, peer) {
-    if (query.q === void 0 || query.q === null) return;
-    const q = query.q.toString();
+  _onquery(query2, peer) {
+    if (query2.q === void 0 || query2.q === null) return;
+    const q = query2.q.toString();
     this._debug("received %s query from %s:%d", q, peer.address, peer.port);
-    if (!query.a) return;
+    if (!query2.a) return;
     switch (q) {
       case "ping":
-        return this._rpc.response(peer, query, { id: this._rpc.id });
+        return this._rpc.response(peer, query2, { id: this._rpc.id });
       case "find_node":
-        return this._onfindnode(query, peer);
+        return this._onfindnode(query2, peer);
       case "get_peers":
-        return this._ongetpeers(query, peer);
+        return this._ongetpeers(query2, peer);
       case "announce_peer":
-        return this._onannouncepeer(query, peer);
+        return this._onannouncepeer(query2, peer);
       case "get":
-        return this._onget(query, peer);
+        return this._onget(query2, peer);
       case "put":
-        return this._onput(query, peer);
+        return this._onput(query2, peer);
     }
   }
-  _onfindnode(query, peer) {
-    const target = query.a.target;
-    if (!target) return this._rpc.error(peer, query, [203, "`find_node` missing required `a.target` field"]);
+  _onfindnode(query2, peer) {
+    const target = query2.a.target;
+    if (!target) return this._rpc.error(peer, query2, [203, "`find_node` missing required `a.target` field"]);
     this.emit("find_node", target);
     const nodes = this._rpc.nodes.closest(target);
-    this._rpc.response(peer, query, { id: this._rpc.id }, nodes);
+    this._rpc.response(peer, query2, { id: this._rpc.id }, nodes);
   }
-  _ongetpeers(query, peer) {
+  _ongetpeers(query2, peer) {
     const host = peer.address || peer.host;
-    const infoHash = query.a.info_hash;
-    if (!infoHash) return this._rpc.error(peer, query, [203, "`get_peers` missing required `a.info_hash` field"]);
+    const infoHash = query2.a.info_hash;
+    if (!infoHash) return this._rpc.error(peer, query2, [203, "`get_peers` missing required `a.info_hash` field"]);
     this.emit("get_peers", infoHash);
     const r2 = { id: this._rpc.id, token: this._generateToken(host) };
     const peers = this._peers.get(infoHash.toString("hex"));
     if (peers.length) {
       r2.values = peers;
-      this._rpc.response(peer, query, r2);
+      this._rpc.response(peer, query2, r2);
     } else {
-      this._rpc.response(peer, query, r2, this._rpc.nodes.closest(infoHash));
+      this._rpc.response(peer, query2, r2, this._rpc.nodes.closest(infoHash));
     }
   }
-  _onannouncepeer(query, peer) {
+  _onannouncepeer(query2, peer) {
     const host = peer.address || peer.host;
-    const port2 = query.a.implied_port ? peer.port : query.a.port;
+    const port2 = query2.a.implied_port ? peer.port : query2.a.port;
     if (!port2 || typeof port2 !== "number" || port2 <= 0 || port2 > 65535) return;
-    const infoHash = query.a.info_hash;
-    const token = query.a.token;
+    const infoHash = query2.a.info_hash;
+    const token = query2.a.token;
     if (!infoHash || !token) return;
     if (!this._validateToken(host, token)) {
-      return this._rpc.error(peer, query, [203, "cannot `announce_peer` with bad token"]);
+      return this._rpc.error(peer, query2, [203, "cannot `announce_peer` with bad token"]);
     }
     this.emit("announce_peer", infoHash, { host, port: peer.port });
     this._addPeer({ host, port: port2 }, infoHash, { host, port: peer.port });
-    this._rpc.response(peer, query, { id: this._rpc.id });
+    this._rpc.response(peer, query2, { id: this._rpc.id });
   }
   _addPeer(peer, infoHash, from) {
     this._peers.add(infoHash.toString("hex"), encodePeer(peer.host, peer.port));
     this.emit("announce", peer, infoHash, from);
   }
-  _onget(query, peer) {
+  _onget(query2, peer) {
     const host = peer.address || peer.host;
-    const target = query.a.target;
+    const target = query2.a.target;
     if (!target) return;
     const token = this._generateToken(host);
     const value = this._values.get(target.toString("hex"));
     this.emit("get", target, value);
     if (!value) {
       const nodes = this._rpc.nodes.closest(target);
-      this._rpc.response(peer, query, { id: this._rpc.id, token }, nodes);
+      this._rpc.response(peer, query2, { id: this._rpc.id, token }, nodes);
     } else {
-      this._rpc.response(peer, query, createGetResponse(this._rpc.id, token, value));
+      this._rpc.response(peer, query2, createGetResponse(this._rpc.id, token, value));
     }
   }
-  _onput(query, peer) {
+  _onput(query2, peer) {
     const host = peer.address || peer.host;
-    const a = query.a;
+    const a = query2.a;
     if (!a) return;
-    const v = query.a.v;
+    const v = query2.a.v;
     if (!v) return;
-    const id = query.a.id;
+    const id = query2.a.id;
     if (!id) return;
     const token = a.token;
     if (!token) return;
     if (!this._validateToken(host, token)) {
-      return this._rpc.error(peer, query, [203, "cannot `put` with bad token"]);
+      return this._rpc.error(peer, query2, [203, "cannot `put` with bad token"]);
     }
     if (v.length > 1e3) {
-      return this._rpc.error(peer, query, [205, "data payload too large"]);
+      return this._rpc.error(peer, query2, [205, "data payload too large"]);
     }
     const isMutable = !!(a.k || a.sig);
     if (isMutable && !a.k && !a.sig) return;
@@ -39558,20 +39558,20 @@ var DHT = class extends EventEmitter {
     const keyHex = key.toString("hex");
     this.emit("put", key, v);
     if (isMutable) {
-      if (!this._verify) return this._rpc.error(peer, query, [400, "verification not supported"]);
+      if (!this._verify) return this._rpc.error(peer, query2, [400, "verification not supported"]);
       if (!this._verify(a.sig, encodeSigData(a), a.k)) return;
       const prev = this._values.get(keyHex);
       if (prev && typeof a.cas === "number" && prev.seq !== a.cas) {
-        return this._rpc.error(peer, query, [301, "CAS mismatch, re-read and try again"]);
+        return this._rpc.error(peer, query2, [301, "CAS mismatch, re-read and try again"]);
       }
       if (prev && typeof prev.seq === "number" && !(a.seq > prev.seq)) {
-        return this._rpc.error(peer, query, [302, "sequence number less than current"]);
+        return this._rpc.error(peer, query2, [302, "sequence number less than current"]);
       }
       this._values.set(keyHex, { v, k: a.k, salt: a.salt, sig: a.sig, seq: a.seq, id });
     } else {
       this._values.set(keyHex, { v, id });
     }
-    this._rpc.response(peer, query, { id: this._rpc.id });
+    this._rpc.response(peer, query2, { id: this._rpc.id });
   }
   _bootstrap(populate) {
     const self2 = this;
@@ -40074,7 +40074,7 @@ var validateHeaderValue = typeof http.validateHeaderValue === "function" ? http.
     throw error;
   }
 };
-var Headers = class _Headers extends URLSearchParams {
+var Headers2 = class _Headers extends URLSearchParams {
   /**
    * Headers class
    *
@@ -40218,14 +40218,14 @@ var Headers = class _Headers extends URLSearchParams {
   }
 };
 Object.defineProperties(
-  Headers.prototype,
+  Headers2.prototype,
   ["get", "entries", "forEach", "values"].reduce((result, property) => {
     result[property] = { enumerable: true };
     return result;
   }, {})
 );
 function fromRawHeaders(headers = []) {
-  return new Headers(
+  return new Headers2(
     headers.reduce((result, value, index, array) => {
       if (index % 2 === 0) {
         result.push(array.slice(index, index + 2));
@@ -40255,7 +40255,7 @@ var Response = class _Response extends Body {
   constructor(body = null, options = {}) {
     super(body, options);
     const status = options.status != null ? options.status : 200;
-    const headers = new Headers(options.headers);
+    const headers = new Headers2(options.headers);
     if (body !== null && !headers.has("Content-Type")) {
       const contentType = extractContentType(body, this);
       if (contentType) {
@@ -40343,7 +40343,7 @@ var Response = class _Response extends Body {
     if (body === void 0) {
       throw new TypeError("data is not JSON serializable");
     }
-    const headers = new Headers(init && init.headers);
+    const headers = new Headers2(init && init.headers);
     if (!headers.has("content-type")) {
       headers.set("content-type", "application/json");
     }
@@ -40558,7 +40558,7 @@ var Request2 = class _Request extends Body {
     super(inputBody, {
       size: init.size || input.size || 0
     });
-    const headers = new Headers(init.headers || input.headers || {});
+    const headers = new Headers2(init.headers || input.headers || {});
     if (inputBody !== null && !headers.has("Content-Type")) {
       const contentType = extractContentType(inputBody, this);
       if (contentType) {
@@ -40659,7 +40659,7 @@ Object.defineProperties(Request2.prototype, {
 });
 var getNodeRequestOptions = (request) => {
   const { parsedURL } = request[INTERNALS3];
-  const headers = new Headers(request[INTERNALS3].headers);
+  const headers = new Headers2(request[INTERNALS3].headers);
   if (!headers.has("Accept")) {
     headers.set("Accept", "*/*");
   }
@@ -40826,7 +40826,7 @@ async function fetch2(url, options_) {
               return;
             }
             const requestOptions = {
-              headers: new Headers(request.headers),
+              headers: new Headers2(request.headers),
               follow: request.follow,
               counter: request.counter + 1,
               agent: request.agent,
@@ -40993,7 +40993,7 @@ var node_default = fetch3;
 var Blob4 = global.Blob || fetch_blob_default;
 var File3 = global.File || file_default;
 var FormData3 = global.FormData || FormData;
-var Headers2 = global.Headers || Headers;
+var Headers3 = global.Headers || Headers2;
 var Request3 = global.Request || Request2;
 var Response2 = global.Response || Response;
 var AbortController2 = global.AbortController;
@@ -43761,7 +43761,7 @@ var Ssdp = class extends EventEmitter2 {
   async search(device, timeoutms) {
     if (this._destroyed) throw new Error("client is destroyed");
     await this._waitForBind();
-    const query = Buffer.from(
+    const query2 = Buffer.from(
       "M-SEARCH * HTTP/1.1\r\nHOST: " + this.multicast + ":" + this.port + '\r\nMAN: "ssdp:discover"\r\nMX: 1\r\nST: ' + device + "\r\n\r\n"
     );
     let timeoutId = null;
@@ -43793,7 +43793,7 @@ var Ssdp = class extends EventEmitter2 {
       this.on("error", onError);
     });
     this.sockets.forEach((socket) => {
-      socket.send(query, 0, query.length, this.port, this.multicast);
+      socket.send(query2, 0, query2.length, this.port, this.multicast);
     });
     const [info, address] = await Promise.race([event, timeout]);
     if (info.st !== device) return;
@@ -47487,14 +47487,14 @@ var Server = class _Server extends EventEmitter7 {
         let activeTorrents = 0;
         const allPeers = {};
         function countPeers(filterFunction) {
-          let count = 0;
+          let count2 = 0;
           let key;
           for (key in allPeers) {
             if (hasOwnProperty.call(allPeers, key) && filterFunction(allPeers[key])) {
-              count++;
+              count2++;
             }
           }
-          return count;
+          return count2;
         }
         function groupByClient() {
           const clients = {};
@@ -50369,11 +50369,11 @@ var Torrent = class extends EventEmitter15 {
     return !this._hasMorePieces(0);
   }
   _hasMorePieces(threshold) {
-    let count = 0;
+    let count2 = 0;
     for (let index = 0; index < this.pieces.length; index++) {
       if (this.bitfield.get(index)) {
-        count += 1;
-        if (count > threshold) return true;
+        count2 += 1;
+        if (count2 > threshold) return true;
       }
     }
     return false;
@@ -52658,8 +52658,9 @@ var commands = {
 };
 var run = async (cmd, args) => {
   try {
-    if (!commands[cmd]) throw new Error(`unknown command ${cmd}`);
-    return { ok: true, result: await commands[cmd](args ?? {}) };
+    const command = commands[cmd] ?? globalThis.hoshiCommands?.[cmd];
+    if (!command) throw new Error(`unknown command ${cmd}`);
+    return { ok: true, result: await command(args ?? {}) };
   } catch (error) {
     return { ok: false, error: error?.message ?? String(error) };
   }
@@ -52707,6 +52708,746 @@ if (port) {
     });
   }).listen(CONTROL_PORT, "127.0.0.1", () => console.log(`hoshi engine control on ${CONTROL_PORT}`));
 }
+
+// ../../../Hoshi-Android/tools/engine/cast.ts
+import http6 from "node:http";
+
+// ../../src/main/cast/discovery.ts
+import dgram6 from "dgram";
+import os5 from "os";
+var SERVICE = "_googlecast._tcp.local";
+var PTR = 12;
+var TXT = 16;
+var SRV = 33;
+var A2 = 1;
+var query = () => {
+  const labels = SERVICE.split(".").map((l) => Buffer.concat([Buffer.from([l.length]), Buffer.from(l)]));
+  const head = Buffer.alloc(12);
+  head.writeUInt16BE(1, 4);
+  return Buffer.concat([head, ...labels, Buffer.from([0, 0, PTR, 128, 1])]);
+};
+var readName = (packet, start) => {
+  const parts = [];
+  let at = start;
+  let next = -1;
+  for (let hops = 0; hops < 64; hops++) {
+    const length = packet[at];
+    if (length === void 0) throw new Error("cut off");
+    if (length === 0) {
+      at += 1;
+      break;
+    }
+    if ((length & 192) === 192) {
+      if (next < 0) next = at + 2;
+      at = packet.readUInt16BE(at) & 16383;
+    } else {
+      parts.push(packet.toString("utf8", at + 1, at + 1 + length));
+      at += 1 + length;
+    }
+  }
+  return { name: parts.join("."), next: next < 0 ? at : next };
+};
+var parseAnswer = (packet, from) => {
+  let at = 12;
+  for (let i2 = 0; i2 < packet.readUInt16BE(4); i2++) at = readName(packet, at).next + 4;
+  const count2 = packet.readUInt16BE(6) + packet.readUInt16BE(8) + packet.readUInt16BE(10);
+  const ports = /* @__PURE__ */ new Map();
+  const texts = /* @__PURE__ */ new Map();
+  const addresses = /* @__PURE__ */ new Map();
+  for (let i2 = 0; i2 < count2; i2++) {
+    const { name, next } = readName(packet, at);
+    const type2 = packet.readUInt16BE(next);
+    const length = packet.readUInt16BE(next + 8);
+    const data = next + 10;
+    if (type2 === SRV) ports.set(name, { port: packet.readUInt16BE(data + 4), target: readName(packet, data + 6).name });
+    else if (type2 === A2 && length === 4) addresses.set(name, [...packet.subarray(data, data + 4)].join("."));
+    else if (type2 === TXT) {
+      const values = {};
+      for (let t2 = data; t2 < data + length; t2 += 1 + packet[t2]) {
+        const text = packet.toString("utf8", t2 + 1, t2 + 1 + packet[t2]);
+        const eq = text.indexOf("=");
+        if (eq > 0) values[text.slice(0, eq)] = text.slice(eq + 1);
+      }
+      texts.set(name, values);
+    }
+    at = data + length;
+  }
+  return [...ports].filter(([name]) => name.endsWith(SERVICE)).filter(([name]) => (Number(texts.get(name)?.ca ?? 1) & 1) === 1).map(([name, { port: port2, target }]) => {
+    const text = texts.get(name) ?? {};
+    return {
+      id: text.id || name,
+      name: text.fn || name.replace(`.${SERVICE}`, ""),
+      model: text.md || "",
+      host: addresses.get(target) ?? from,
+      port: port2
+    };
+  });
+};
+var findCastDevices = (onDevice, seconds = 5) => {
+  const addresses = Object.values(os5.networkInterfaces()).flatMap(
+    (list) => (list ?? []).filter((i2) => i2.family === "IPv4" && !i2.internal).map((i2) => i2.address)
+  );
+  return Promise.all(
+    addresses.map(
+      (address) => new Promise((resolve2) => {
+        const socket = dgram6.createSocket("udp4");
+        const timers = [];
+        const done = () => {
+          timers.forEach(clearTimeout);
+          try {
+            socket.close();
+          } catch {
+          }
+          resolve2();
+        };
+        socket.on("error", done);
+        socket.on("message", (packet, from) => {
+          try {
+            parseAnswer(packet, from.address).forEach(onDevice);
+          } catch {
+          }
+        });
+        socket.bind(0, address, () => {
+          const ask = () => socket.send(query(), 5353, "224.0.0.251", () => {
+          });
+          ask();
+          timers.push(setTimeout(ask, 1e3), setTimeout(ask, 2500), setTimeout(done, seconds * 1e3));
+        });
+      })
+    )
+  ).then(() => void 0);
+};
+
+// ../../src/main/cast/protocol.ts
+import tls from "tls";
+var APP_ID = "CC1AD845";
+var NS = "urn:x-cast:com.google.cast.";
+var SENDER = "sender-hoshi";
+var varint = (value) => {
+  const out = [];
+  let v = value;
+  while (v > 127) {
+    out.push(v & 127 | 128);
+    v = Math.floor(v / 128);
+  }
+  out.push(v);
+  return Buffer.from(out);
+};
+var encodeMessage = (m2) => {
+  const field = (n, text) => {
+    const bytes = Buffer.from(text, "utf8");
+    return Buffer.concat([Buffer.from([n << 3 | 2]), varint(bytes.length), bytes]);
+  };
+  const body = Buffer.concat([
+    Buffer.from([8, 0]),
+    field(2, m2.source),
+    field(3, m2.destination),
+    field(4, m2.namespace),
+    Buffer.from([40, 0]),
+    field(6, m2.text)
+  ]);
+  const head = Buffer.alloc(4);
+  head.writeUInt32BE(body.length);
+  return Buffer.concat([head, body]);
+};
+var decodeMessage = (body) => {
+  const m2 = { source: "", destination: "", namespace: "", text: "" };
+  let at = 0;
+  const number = () => {
+    let value = 0;
+    let scale = 1;
+    for (; ; ) {
+      if (at >= body.length) throw new Error("cut off message");
+      const byte = body[at++];
+      value += (byte & 127) * scale;
+      if (byte < 128) return value;
+      scale *= 128;
+    }
+  };
+  while (at < body.length) {
+    const tag = number();
+    if ((tag & 7) === 0) number();
+    else if ((tag & 7) === 2) {
+      const length = number();
+      const bytes = body.subarray(at, at + length);
+      at += length;
+      const key = { 2: "source", 3: "destination", 4: "namespace", 6: "text" }[tag >> 3];
+      if (key) m2[key] = bytes.toString("utf8");
+    } else throw new Error("unexpected message");
+  }
+  return m2;
+};
+var messageReader = (onMessage) => {
+  let buffer = Buffer.alloc(0);
+  return (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length >= 4) {
+      const length = buffer.readUInt32BE(0);
+      if (length > 1024 * 1024) throw new Error("message too long");
+      if (buffer.length < 4 + length) return;
+      const body = buffer.subarray(4, 4 + length);
+      buffer = buffer.subarray(4 + length);
+      onMessage(decodeMessage(body));
+    }
+  };
+};
+var CastSession = class _CastSession {
+  /** this computer's address, as the TV sees it */
+  localAddress = "";
+  socket;
+  events;
+  nextId = 1;
+  waiting = /* @__PURE__ */ new Map();
+  timers = [];
+  transportId = "";
+  sessionId = "";
+  mediaSessionId = 0;
+  duration = 0;
+  lastHeard = Date.now();
+  closed = false;
+  constructor(socket, events2) {
+    this.socket = socket;
+    this.events = events2;
+    this.localAddress = (socket.localAddress ?? "").replace(/^::ffff:/, "");
+    const read = messageReader((m2) => this.receive(m2));
+    socket.on("data", (chunk) => {
+      try {
+        read(chunk);
+      } catch (error) {
+        this.close(`The TV sent something unexpected (${String(error)})`);
+      }
+    });
+    socket.on("error", (error) => this.close(error.message));
+    socket.on("close", () => this.close("The TV closed the connection"));
+  }
+  static async open(host, port2, events2) {
+    const socket = await new Promise((resolve2, reject) => {
+      const s2 = tls.connect({ host, port: port2, rejectUnauthorized: false });
+      const fail = (error) => {
+        s2.destroy();
+        reject(error);
+      };
+      const timer = setTimeout(() => fail(new Error("The TV did not answer")), 8e3);
+      s2.once("error", (error) => {
+        clearTimeout(timer);
+        fail(error);
+      });
+      s2.once("secureConnect", () => {
+        clearTimeout(timer);
+        s2.removeAllListeners("error");
+        resolve2(s2);
+      });
+    });
+    const session = new _CastSession(socket, events2);
+    try {
+      await session.launch();
+    } catch (error) {
+      session.close("");
+      throw error;
+    }
+    return session;
+  }
+  send(destination, namespace, payload) {
+    if (this.closed) return;
+    this.socket.write(encodeMessage({ source: SENDER, destination, namespace: NS + namespace, text: JSON.stringify(payload) }));
+  }
+  request(destination, namespace, payload, timeout = 1e4) {
+    const requestId = this.nextId++;
+    return new Promise((resolve2, reject) => {
+      if (this.closed) {
+        reject(new Error("Not connected to the TV"));
+        return;
+      }
+      const timer = setTimeout(() => {
+        this.waiting.delete(requestId);
+        reject(new Error("The TV did not answer"));
+      }, timeout);
+      this.waiting.set(requestId, { resolve: resolve2, reject, timer });
+      this.send(destination, namespace, { ...payload, requestId });
+    });
+  }
+  async launch() {
+    this.send("receiver-0", "tp.connection", { type: "CONNECT" });
+    this.timers.push(
+      setInterval(() => {
+        if (Date.now() - this.lastHeard > 16e3) this.close("Lost the connection to the TV");
+        else this.send("receiver-0", "tp.heartbeat", { type: "PING" });
+      }, 5e3)
+    );
+    const reply = await this.request("receiver-0", "receiver", { type: "LAUNCH", appId: APP_ID }, 2e4);
+    if (!this.transportId) throw new Error(reply?.type === "LAUNCH_ERROR" ? `The TV refused (${reply.reason})` : "The TV did not start its player");
+    this.timers.push(
+      setInterval(() => {
+        if (this.mediaSessionId) this.request(this.transportId, "media", { type: "GET_STATUS" }).catch(() => {
+        });
+      }, 5e3)
+    );
+  }
+  receive(m2) {
+    this.lastHeard = Date.now();
+    let data;
+    try {
+      data = JSON.parse(m2.text);
+    } catch {
+      return;
+    }
+    if (m2.namespace === `${NS}tp.heartbeat`) {
+      if (data.type === "PING") this.send(m2.source, "tp.heartbeat", { type: "PONG" });
+      return;
+    }
+    if (m2.namespace === `${NS}tp.connection`) {
+      if (data.type === "CLOSE" && m2.source === this.transportId) this.close("Casting was stopped on the TV");
+      return;
+    }
+    if (data.type === "RECEIVER_STATUS") this.receiverStatus(data.status ?? {});
+    if (data.type === "MEDIA_STATUS") this.mediaStatus(data.status ?? []);
+    const waiter = this.waiting.get(data.requestId);
+    if (waiter) {
+      this.waiting.delete(data.requestId);
+      clearTimeout(waiter.timer);
+      waiter.resolve(data);
+    }
+  }
+  receiverStatus(status) {
+    if (typeof status.volume?.level === "number") this.events.onVolume(status.volume.level, !!status.volume.muted);
+    const app = (status.applications ?? []).find((a) => a.appId === APP_ID);
+    if (app?.transportId && !this.transportId) {
+      this.transportId = app.transportId;
+      this.sessionId = app.sessionId;
+      this.send(this.transportId, "tp.connection", { type: "CONNECT" });
+    } else if (this.transportId && status.applications !== void 0 && app?.sessionId !== this.sessionId)
+      this.close("Something else is playing on the TV now");
+  }
+  mediaStatus(list) {
+    const status = list[0];
+    if (!status) return;
+    if (this.mediaSessionId && status.mediaSessionId < this.mediaSessionId) return;
+    if (status.mediaSessionId !== this.mediaSessionId) this.duration = 0;
+    this.mediaSessionId = status.mediaSessionId;
+    if (status.media?.duration > 0) this.duration = status.media.duration;
+    this.events.onMedia({
+      player: status.extendedStatus?.playerState === "LOADING" ? "LOADING" : status.playerState,
+      idleReason: status.idleReason,
+      time: Number(status.currentTime) || 0,
+      duration: this.duration,
+      rate: status.playbackRate || 1
+    });
+    if (status.playerState === "IDLE" && !status.extendedStatus) this.mediaSessionId = 0;
+  }
+  /** resolves once the TV accepted the video */
+  async load(media, options) {
+    const reply = await this.request(
+      this.transportId,
+      "media",
+      { type: "LOAD", sessionId: this.sessionId, media, ...options },
+      45e3
+    );
+    if (reply.type !== "MEDIA_STATUS")
+      throw new Error(reply.type === "LOAD_CANCELLED" ? "cancelled" : `The TV can't play this video (${reply.detailedErrorCode ?? reply.type})`);
+  }
+  async media(command) {
+    if (!this.mediaSessionId) return;
+    await this.request(this.transportId, "media", { ...command, mediaSessionId: this.mediaSessionId });
+  }
+  async setVolume(volume) {
+    await this.request("receiver-0", "receiver", { type: "SET_VOLUME", volume });
+  }
+  /** ends playback and closes the player on the TV */
+  async stop() {
+    if (this.closed) return;
+    this.events.onClosed = () => {
+    };
+    try {
+      await this.request("receiver-0", "receiver", { type: "STOP", sessionId: this.sessionId }, 2e3);
+    } catch {
+    }
+    this.close("");
+  }
+  close(reason) {
+    if (this.closed) return;
+    this.closed = true;
+    this.timers.forEach(clearInterval);
+    this.waiting.forEach((w) => {
+      clearTimeout(w.timer);
+      w.reject(new Error(reason || "Casting stopped"));
+    });
+    this.waiting.clear();
+    this.socket.destroy();
+    this.events.onClosed(reason);
+  }
+};
+
+// ../../src/main/cast/relay.ts
+import crypto3 from "crypto";
+import http5 from "http";
+
+// ../../src/main/webRequest.ts
+var readAll = async (stream) => {
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+};
+
+// ../../src/main/cast/relay.ts
+var encode2 = (url) => Buffer.from(url).toString("base64url");
+var decode3 = (text) => Buffer.from(text, "base64url").toString("utf8");
+var isLocal = (url) => /^http:\/\/127\.0\.0\.1:/.test(url);
+var preferAudio = (lines, wantDub) => {
+  const audio = lines.filter((l) => /^#EXT-X-MEDIA:.*TYPE=AUDIO/.test(l));
+  const wanted = audio.filter(
+    (l) => wantDub ? /LANGUAGE="en|NAME="[^"]*english/i.test(l) : /LANGUAGE="(ja|jpn)|NAME="[^"]*(japanese|native)/i.test(l)
+  );
+  if (audio.length < 2 || !wanted.length || wanted.length === audio.length) return lines;
+  return lines.map((line) => {
+    if (!audio.includes(line)) return line;
+    const value = wanted.includes(line) ? "YES" : "NO";
+    const plain = line.replace(/,(DEFAULT|AUTOSELECT)=(YES|NO)/g, "");
+    return `${plain},DEFAULT=${value},AUTOSELECT=${value}`;
+  });
+};
+var rewritePlaylist = (text, base, link, wantDub = false) => {
+  const absolute = (uri, kind) => {
+    if (/^data:/i.test(uri)) return uri;
+    return link(new URL(uri, base).href, kind);
+  };
+  let variant = false;
+  return preferAudio(text.split(/\r?\n/), wantDub).filter((line) => !line.startsWith("#EXT-X-I-FRAME-STREAM-INF")).map((line) => {
+    if (!line.trim()) return line;
+    if (line.startsWith("#")) {
+      if (line.startsWith("#EXT-X-STREAM-INF")) variant = true;
+      const kind2 = line.startsWith("#EXT-X-MEDIA:") ? "playlist" : "segment";
+      return line.replace(/URI="([^"]+)"/g, (_all, uri) => `URI="${absolute(uri, kind2)}"`);
+    }
+    const kind = variant ? "playlist" : "segment";
+    variant = false;
+    return absolute(line.trim(), kind);
+  }).join("\n");
+};
+var unscramble = (bytes) => {
+  if (bytes.length <= 188) return bytes;
+  const key = bytes[0] ^ 71;
+  if (key !== 0 && (bytes[188] ^ key) === 71) for (let i2 = 0; i2 < bytes.length; i2++) bytes[i2] ^= key;
+  return bytes;
+};
+var typeOf = (url, given) => {
+  const type2 = (given ?? "").split(";")[0].trim().toLowerCase();
+  if (type2.startsWith("video/") || type2.startsWith("audio/")) return type2;
+  const path6 = url.split(/[?#]/)[0].toLowerCase();
+  if (path6.endsWith(".mkv")) return "video/x-matroska";
+  if (path6.endsWith(".webm")) return "video/webm";
+  return "video/mp4";
+};
+var CastRelay = class {
+  openWeb;
+  server = null;
+  base = "";
+  key = crypto3.randomBytes(16).toString("hex");
+  media = null;
+  subtitles = /* @__PURE__ */ new Map();
+  constructor(open) {
+    this.openWeb = open;
+  }
+  start(address) {
+    return new Promise((resolve2, reject) => {
+      const server = http5.createServer((req, res) => {
+        this.answer(req, res).catch((error) => {
+          console.log("Cast relay:", error?.message ?? error);
+          if (!res.headersSent) res.writeHead(502, { "Access-Control-Allow-Origin": "*" });
+          res.end();
+        });
+      });
+      server.once("error", reject);
+      server.listen(0, address, () => {
+        this.server = server;
+        this.base = `http://${address}:${server.address().port}/${this.key}`;
+        resolve2();
+      });
+    });
+  }
+  stop() {
+    this.server?.close();
+    this.server?.closeAllConnections();
+    this.server = null;
+    this.subtitles.clear();
+  }
+  link = (url, kind) => `${this.base}/${kind === "playlist" ? "p" : "s"}/${encode2(url)}${kind === "playlist" ? ".m3u8" : ""}`;
+  /** the address and type to give the TV */
+  async share(media) {
+    this.media = media;
+    if (!media.isM3U8) {
+      const response = await this.open(media.url, { Range: "bytes=0-1" });
+      response.cancel();
+      if (response.status >= 400) throw new Error(`The source refused the video (HTTP ${response.status})`);
+      return { url: `${this.base}/v/${encode2(media.url)}`, contentType: typeOf(media.url, response.headers.get("content-type")), fmp4: false };
+    }
+    let fmp4 = false;
+    let url = media.url;
+    for (let depth = 0; depth < 2; depth++) {
+      const { text, finalUrl } = await this.playlist(url);
+      if (/#EXT-X-MAP:/.test(text)) fmp4 = true;
+      const first = text.split(/\r?\n/).find((l) => l.trim() && !l.startsWith("#"));
+      if (!/#EXT-X-STREAM-INF/.test(text) || !first) break;
+      url = new URL(first.trim(), finalUrl).href;
+    }
+    return { url: this.link(media.url, "playlist"), contentType: "application/x-mpegURL", fmp4 };
+  }
+  shareSubtitles(vtt) {
+    const id = crypto3.randomBytes(6).toString("hex");
+    this.subtitles.clear();
+    this.subtitles.set(id, vtt);
+    return `${this.base}/t/${id}.vtt`;
+  }
+  async open(url, headers) {
+    if (!/^https?:\/\//i.test(url)) throw new Error("not a web address");
+    if (isLocal(url)) {
+      const res = await new Promise((resolve2, reject) => {
+        http5.get(url, { headers }, resolve2).once("error", reject);
+      });
+      res.on("error", () => {
+      });
+      const out = new Headers();
+      Object.entries(res.headers).forEach(([k, v]) => v !== void 0 && out.set(k, String(v)));
+      return { status: res.statusCode ?? 502, headers: out, stream: res, finalUrl: url, cancel: () => void res.destroy() };
+    }
+    return this.openWeb(url, headers);
+  }
+  async playlist(url) {
+    const response = await this.open(url, {});
+    const body = await readAll(response.stream);
+    if (response.status >= 400) throw new Error(`The source refused the video (HTTP ${response.status})`);
+    return { text: body.toString("utf8"), finalUrl: response.finalUrl };
+  }
+  async answer(req, res) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Range, Content-Type, Accept-Encoding",
+      "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges"
+    };
+    const [, key, kind, name] = (req.url ?? "").split("?")[0].split("/");
+    if (key !== this.key || !name || !this.media) {
+      res.writeHead(404).end();
+      return;
+    }
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, cors).end();
+      return;
+    }
+    const sendText = (text, type2) => {
+      const body = Buffer.from(text);
+      res.writeHead(200, { ...cors, "Content-Type": type2, "Content-Length": body.length, "Cache-Control": "no-store" });
+      res.end(req.method === "HEAD" ? void 0 : body);
+    };
+    if (kind === "t") {
+      const vtt = this.subtitles.get(name.replace(/\.vtt$/, ""));
+      if (vtt === void 0) res.writeHead(404, cors).end();
+      else sendText(vtt, "text/vtt; charset=utf-8");
+      return;
+    }
+    if (kind === "p") {
+      const { text, finalUrl } = await this.playlist(decode3(name.replace(/\.m3u8$/, "")));
+      sendText(rewritePlaylist(text, finalUrl, this.link, this.media.wantDub), "application/x-mpegURL");
+      return;
+    }
+    const url = decode3(name);
+    const headers = {};
+    if (req.headers.range) headers.Range = String(req.headers.range);
+    const response = await this.open(url, headers);
+    res.on("close", () => response.cancel());
+    const out = { ...cors, "Cache-Control": "no-store" };
+    const copy = (header) => {
+      const value = response.headers.get(header);
+      if (value) out[header] = value;
+    };
+    if (kind === "s") {
+      if (this.media.xorSegments && !req.headers.range) {
+        const body = unscramble(await readAll(response.stream));
+        res.writeHead(response.status, { ...out, "Content-Type": "video/mp2t", "Content-Length": body.length }).end(body);
+        return;
+      }
+      copy("content-type");
+      if (!/^(video|audio)\//i.test(out["content-type"] ?? "")) out["content-type"] = "application/octet-stream";
+    } else {
+      out["content-type"] = typeOf(url, response.headers.get("content-type"));
+      out["accept-ranges"] = "bytes";
+    }
+    if (!response.headers.get("content-encoding")) copy("content-length");
+    copy("content-range");
+    res.writeHead(response.status, out);
+    if (req.method === "HEAD") {
+      response.cancel();
+      res.end();
+      return;
+    }
+    response.stream.on("error", () => res.destroy());
+    response.stream.pipe(res);
+  }
+};
+
+// ../../src/main/cast/controller.ts
+var createCast = ({ emit, open, keepAwake, testDevice }) => {
+  const devices = /* @__PURE__ */ new Map();
+  let session = null;
+  let relay = null;
+  let loadId = 0;
+  let attempt = 0;
+  const cleanUp = () => {
+    session = null;
+    relay?.stop();
+    relay = null;
+    keepAwake?.(false);
+  };
+  const stop = async () => {
+    attempt += 1;
+    const old = session;
+    cleanUp();
+    await old?.stop();
+  };
+  const find = async () => {
+    const found = (device) => {
+      devices.set(device.id, device);
+      emit("device", { id: device.id, name: device.name, model: device.model });
+    };
+    if (testDevice) {
+      const [host, port2] = testDevice.split(":");
+      devices.clear();
+      found({ id: "test", name: "Test TV", model: "Stand-in", host, port: Number(port2) });
+      return;
+    }
+    await findCastDevices(found);
+  };
+  const connect = async (id) => {
+    const device = devices.get(id);
+    if (!device) throw new Error("This TV is no longer in the list");
+    await stop();
+    const mine = attempt;
+    const opened = await CastSession.open(device.host, device.port, {
+      onMedia: (state) => mine === attempt && emit("media", { ...state, loadId }),
+      onVolume: (level, muted) => mine === attempt && emit("volume", { level, muted }),
+      onClosed: (reason) => {
+        if (mine !== attempt) return;
+        cleanUp();
+        emit("closed", { reason });
+      }
+    });
+    if (mine !== attempt) {
+      await opened.stop();
+      throw new Error("cancelled");
+    }
+    session = opened;
+    relay = new CastRelay(open);
+    try {
+      await relay.start(opened.localAddress);
+    } catch (error) {
+      await stop();
+      throw error;
+    }
+    keepAwake?.(true);
+  };
+  const load = async (item) => {
+    if (!session || !relay) throw new Error("Not connected to the TV");
+    const current2 = session;
+    loadId = item.id;
+    const shared = await relay.share(item.media);
+    if (current2 !== session || loadId !== item.id) throw new Error("cancelled");
+    const tracks = item.track ? [
+      {
+        trackId: 1,
+        type: "TEXT",
+        subtype: "SUBTITLES",
+        trackContentId: relay.shareSubtitles(item.track.vtt),
+        trackContentType: "text/vtt",
+        name: item.track.name,
+        language: item.track.lang
+      }
+    ] : [];
+    await current2.load(
+      {
+        contentId: shared.url,
+        contentUrl: shared.url,
+        contentType: shared.contentType,
+        streamType: "BUFFERED",
+        ...item.media.isM3U8 ? { hlsSegmentFormat: shared.fmp4 ? "fmp4" : "ts", hlsVideoSegmentFormat: shared.fmp4 ? "fmp4" : "mpeg2_ts" } : {},
+        metadata: {
+          metadataType: 0,
+          title: item.title,
+          subtitle: item.subtitle,
+          images: item.image ? [{ url: item.image }] : []
+        },
+        tracks,
+        textTrackStyle: { backgroundColor: "#00000000", edgeType: "OUTLINE", edgeColor: "#000000FF", fontScale: 1 }
+      },
+      { currentTime: item.startAt, autoplay: item.autoplay, activeTrackIds: tracks.map((t2) => t2.trackId) }
+    );
+    if (item.rate !== 1) current2.media({ type: "SET_PLAYBACK_RATE", playbackRate: item.rate }).catch(() => {
+    });
+  };
+  const command = async (name, value) => {
+    if (!session) return;
+    if (name === "play") await session.media({ type: "PLAY" });
+    else if (name === "pause") await session.media({ type: "PAUSE" });
+    else if (name === "seek") await session.media({ type: "SEEK", currentTime: Number(value) });
+    else if (name === "rate") await session.media({ type: "SET_PLAYBACK_RATE", playbackRate: Number(value) });
+    else if (name === "subtitles") await session.media({ type: "EDIT_TRACKS_INFO", activeTrackIds: value ? [1] : [] });
+    else if (name === "volume") await session.setVolume({ level: Math.max(0, Math.min(1, Number(value))) });
+    else if (name === "mute") await session.setVolume({ muted: !!value });
+  };
+  return { find, connect, load, command, stop, isCasting: () => session !== null };
+};
+
+// ../../../Hoshi-Android/tools/engine/cast.ts
+var POLL_MS = 2e4;
+var PAGE_GONE_MS = 10 * 6e4;
+var count = 0;
+var events = [];
+var waiting = /* @__PURE__ */ new Set();
+var lastPoll = Date.now();
+var cast = createCast({
+  emit: (name, data) => {
+    count += 1;
+    events = [...events.slice(-199), { n: count, name, data }];
+    waiting.forEach((wake) => wake());
+  },
+  open: (url, headers) => new Promise((resolve2, reject) => {
+    http6.get(url, { headers }, (res) => {
+      res.on("error", () => {
+      });
+      const out = new Headers();
+      Object.entries(res.headers).forEach(([k, v]) => v !== void 0 && out.set(k, String(v)));
+      resolve2({ status: res.statusCode ?? 502, headers: out, stream: res, finalUrl: url, cancel: () => void res.destroy() });
+    }).once("error", reject);
+  })
+});
+setInterval(() => {
+  if (cast.isCasting() && !waiting.size && Date.now() - lastPoll > PAGE_GONE_MS) cast.stop().catch(() => {
+  });
+}, 1e4);
+globalThis.hoshiCommands = {
+  "cast-find": () => cast.find(),
+  "cast-connect": ({ id }) => {
+    lastPoll = Date.now();
+    return cast.connect(id);
+  },
+  "cast-load": (load) => cast.load(load),
+  "cast-command": ({ name, value }) => cast.command(name, value),
+  "cast-stop": () => cast.stop(),
+  /** news after number `after` (left out: only says where the count is), waiting for some if asked */
+  "cast-events": async ({ after, wait }) => {
+    lastPoll = Date.now();
+    if (after === void 0) return { n: count, events: [] };
+    if (wait && count <= after)
+      await new Promise((resolve2) => {
+        const done = () => {
+          clearTimeout(timer);
+          waiting.delete(done);
+          resolve2();
+        };
+        const timer = setTimeout(done, POLL_MS);
+        waiting.add(done);
+      });
+    lastPoll = Date.now();
+    return { n: count, events: events.filter((e2) => e2.n > after) };
+  }
+};
 /*! Bundled license information:
 
 queue-microtask/index.js:

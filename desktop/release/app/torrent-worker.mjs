@@ -563,8 +563,10 @@ const commands = {
 
 const run = async (cmd, args) => {
   try {
-    if (!commands[cmd]) throw new Error(`unknown command ${cmd}`)
-    return { ok: true, result: await commands[cmd](args ?? {}) }
+    // the phone adds casting here (Hoshi-Android/tools/engine/cast.ts)
+    const command = commands[cmd] ?? globalThis.hoshiCommands?.[cmd]
+    if (!command) throw new Error(`unknown command ${cmd}`)
+    return { ok: true, result: await command(args ?? {}) }
   } catch (error) {
     return { ok: false, error: error?.message ?? String(error) }
   }

@@ -165,6 +165,7 @@ export class CastRelay {
       const res = await new Promise<http.IncomingMessage>((resolve, reject) => {
         http.get(url, { headers }, resolve).once('error', reject);
       });
+      res.on('error', () => {}); // a cancelled download, or handled by whoever reads it
       const out = new Headers();
       Object.entries(res.headers).forEach(([k, v]) => v !== undefined && out.set(k, String(v)));
       return { status: res.statusCode ?? 502, headers: out, stream: res as Readable, finalUrl: url, cancel: () => void res.destroy() };

@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ListAnimeData } from '../../../types/anilistAPITypes';
 import { EpisodeInfo } from '../../../types/types';
+import CastButton from './CastButton';
+import { CastTarget } from './castVideo';
 import VideoEpisodesChange from './VideoEpisodesChange';
 import { AudioChoice } from './audioTracks';
 import VideoSettings from './VideoSettings';
@@ -55,6 +57,10 @@ interface TopControlsProps {
   onSources: () => void;
   /** shown for sources that match shows by title */
   onWrongShow?: () => void;
+  castTarget: CastTarget | null;
+  castConnecting: CastTarget | null;
+  onCast: (target: CastTarget) => void;
+  onCastStop: () => void;
 }
 
 const TopControls: React.FC<TopControlsProps> = ({
@@ -86,24 +92,31 @@ const TopControls: React.FC<TopControlsProps> = ({
   onSubtitleOffset,
   onSources,
   onWrongShow,
+  castTarget,
+  castConnecting,
+  onCast,
+  onCastStop,
 }) => {
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [showEpisodesChange, setShowEpisodesChange] = useState<boolean>(false);
 
+  const [showCast, setShowCast] = useState<boolean>(false);
+
   useEffect(() => {
-    onDropdownToggle(showSettings || showEpisodesChange);
-  }, [showSettings, showEpisodesChange]);
+    onDropdownToggle(showSettings || showEpisodesChange || showCast);
+  }, [showSettings, showEpisodesChange, showCast]);
 
   const closeOthers = () => {
     setShowSettings(false);
     setShowEpisodesChange(false);
+    setShowCast(false);
     if (videoRef.current) videoRef.current.focus();
   };
 
   // a click anywhere else closes the open menu; on the picture it does only that
-  const menuOpen = showSettings || showEpisodesChange;
+  const menuOpen = showSettings || showEpisodesChange || showCast;
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onPress = (event: PointerEvent) => {
@@ -192,12 +205,23 @@ const TopControls: React.FC<TopControlsProps> = ({
             </div>
           </button>
         )}
-        <button className="b-player" onClick={onPiPToggle}>
+        <CastButton
+          target={castTarget}
+          connecting={castConnecting}
+          show={showCast}
+          onShow={(show) => {
+            closeOthers();
+            setShowCast(show);
+          }}
+          onPick={onCast}
+          onStop={onCastStop}
+        />
+        {!castTarget && <button className="b-player" onClick={onPiPToggle}>
           <div className="tooltip">
             <FontAwesomeIcon className="i" icon={faUpRightFromSquare} />
             <span className="tooltip-text">Picture-in-Picture</span>
           </div>
-        </button>
+        </button>}
         <button className="b-player fullscreen" onClick={onFullScreentoggle}>
           <div className="tooltip">
             <FontAwesomeIcon
