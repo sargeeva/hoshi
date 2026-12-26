@@ -5,6 +5,15 @@ import React, { useEffect, useState } from 'react';
 import { stampSettings } from '../../modules/sync';
 import { getJoinedPcs, JoinedPc, joinPc, leavePc, PC_SYNC_EVENT, plainError, syncWithPc } from '../pcSync';
 
+const FirewallHint = () =>
+  (process as any).platform === 'win32' ? (
+    <>
+      If Windows asks whether Hoshi may use the network, allow it on <b>private</b> networks.
+    </>
+  ) : (
+    <>If the phone can&apos;t reach this PC, check that your firewall lets Hoshi through.</>
+  );
+
 /**
  * Settings > Account & Sync: pair the Android app or another PC with this
  * one. "Pair a device" shows a code: the phone scans it, another PC types it
@@ -234,8 +243,7 @@ const PhoneSyncSection: React.FC = () => {
             <br />
             Or type this into the phone&apos;s browser: <b style={{ userSelect: 'text' }}>{offerUrl}</b>
             <br />
-            Keep this open until the download starts. If Windows asks whether Hoshi may use
-            the network, allow it on <b>private</b> networks.
+            Keep this open until the download starts. <FirewallHint />
             <div className="custom-source-actions" style={{ marginTop: 8 }}>
               <button onClick={startPairing}>Installed it? Pair the phone</button>
               {offer.urls.length > 1 && (
@@ -283,8 +291,7 @@ const PhoneSyncSection: React.FC = () => {
             <br />
             If it asks for an address: <b style={{ userSelect: 'text' }}>{pairing.addresses[0]}:{pairing.port}</b>
             <br />
-            The code works for 10 minutes. If Windows asks whether Hoshi may use
-            the network, allow it on <b>private</b> networks.
+            The code works for 10 minutes. <FirewallHint />
             <div className="custom-source-actions" style={{ marginTop: 8 }}>
               <button onClick={stopPairing}>Cancel</button>
             </div>

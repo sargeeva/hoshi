@@ -1,0 +1,54 @@
+# Builds the Linux app and tries both packages on a real Linux system.
+# Started by hand, or by a push to the branch "linux". Publishes nothing:
+# the files are kept with the run.
+name: Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # goes inside the app, for "Get the Android app"
+      - name: Get the Android app of the newest release
+        run: |
+          mkdir -p ../android/android/app/build/outputs/apk/debug
+          gh release download -R "$GITHUB_REPOSITORY" -p Hoshi-Android.apk -O ../android/android/app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm run package:linux
+      - name: Install the .deb and what the test needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libfuse2 ./release/build/*.deb
+          mkdir -p shots/deb shots/appimage
+      - name: Try the .deb
+        run: xvfb-run -a -s "-screen 0 1440x900x24" node tools/smoke-test.mjs "$(command -v hoshi)" shots/deb
+      - name: Try the AppImage
+        run: |
+          chmod +x release/build/*.AppImage
+          xvfb-run -a -s "-screen 0 1440x900x24" node tools/smoke-test.mjs "$(ls "$PWD"/release/build/*.AppImage)" shots/appimage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hoshi-linux
+          path: |
+            desktop/release/build/*.AppImage
+            desktop/release/build/*.deb
+            desktop/release/build/latest-linux.yml
+            desktop/shots

@@ -259,6 +259,8 @@
     },
     "linux": {
       "artifactName": "${os}-hoshi-${version}.${ext}",
+      "executableName": "hoshi",
+      "syncDesktopName": true,
       "category": "AudioVideo;Video",
       "description": "Watch anime, track your list.",
       "desktop": {
@@ -280,6 +282,9 @@
           "target": "deb"
         }
       ]
+    },
+    "deb": {
+      "packageName": "hoshi"
     },
     "directories": {
       "app": "release/app",

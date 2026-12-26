@@ -1321,7 +1321,7 @@ const TorrentSection: React.FC<{ onSourcesChange: () => void }> = ({ onSourcesCh
             {storage === 'temp' && (
               <Extra keywords="download storage">
                 <p className="custom-sources-help">
-                  Windows' temp folder. Deleted when you close the player.
+                  The system's temp folder. Deleted when you close the player.
                 </p>
               </Extra>
             )}

@@ -2,6 +2,7 @@
   "name": "akuse-beta",
   "version": "2.6.4",
   "description": "Anime streaming client for PC",
+  "desktopName": "hoshi.desktop",
   "license": "GPL-3.0-or-later",
   "author": {
     "name": "aleganza",
