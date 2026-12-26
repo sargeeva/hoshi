@@ -1,5 +1,7 @@
 import { continueWatching } from '../modules/continueWatching';
 import { installDragScroll } from '../modules/dragScroll';
+import { startDownloads } from '../modules/downloads';
+import { installFullTitles } from '../modules/fullTitle';
 import '..//styles/components.css';
 import { mirrorActive, startListMirror, usesLocalList } from '../modules/listMirror';
 import '../styles/animations.css';
@@ -33,6 +35,7 @@ import { setDefaultStoreVariables } from '../modules/storeVariables';
 import { animeDataToListAnimeData } from '../modules/utils';
 import { ListAnimeData, UserInfo } from '../types/anilistAPITypes';
 import PlayerHost from './components/player/PlayerHost';
+import Toasts from './components/Toasts';
 import InfoPageHost from './components/modals/InfoPageHost';
 import CardMenu from './components/CardMenu';
 import MainNavbar from './MainNavbar';
@@ -87,6 +90,8 @@ export const AuthContext = createContext<boolean>(false);
 export const ViewerIdContext = createContext<number | null>(null);
 
 installDragScroll();
+installFullTitles();
+startDownloads();
 watchForUpdates();
 
 export default function App() {
@@ -408,6 +413,7 @@ export default function App() {
             <PlayerHost />
             <InfoPageHost />
             <CardMenu />
+            <Toasts />
           </MemoryRouter>
         </SkeletonTheme>
       </ViewerIdContext.Provider>

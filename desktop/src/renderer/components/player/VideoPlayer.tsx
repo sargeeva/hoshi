@@ -19,7 +19,7 @@ import Store from 'electron-store';
 import Hls from 'hls.js';
 import { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import { EPISODES_INFO_URL } from '../../../constants/utils';
 import {
@@ -94,6 +94,7 @@ import {
 } from '../../../modules/playerSession';
 import { forgetPlaying, rememberPlaying } from '../../../modules/lastPlaying';
 import { titleText } from '../../../modules/titles';
+import { LOCAL_FLAG } from '../../../modules/downloadSettings';
 import { getAwayMode, getHideDelay, isWindowActive, onWindowActive } from '../../../modules/playerBehavior';
 import { CastSubtitle, CastTarget, CastVideo } from './castVideo';
 import { mirrorActive } from '../../../modules/listMirror';
@@ -157,6 +158,8 @@ const VideoPlayer: React.FC<{
   resumed?: boolean;
   /** "Wrong show?": pick the right entry on the current source */
   onWrongShow?: (episode: number, flag: string) => void;
+  /** stops the page's lookup of the first episode */
+  onCancelLoad?: () => void;
 }> = ({
   source,
   listAnimeData,
@@ -174,6 +177,7 @@ const VideoPlayer: React.FC<{
   onMini,
   resumed = false,
   onWrongShow,
+  onCancelLoad,
 }) => {
   // casting to a TV (castVideo.ts): the <video> stands in for it meanwhile
   const castRef = useRef<CastVideo | null>(null);
@@ -288,6 +292,7 @@ const VideoPlayer: React.FC<{
   // clean up the stream when the player closes
   useEffect(
     () => () => {
+      changeRequest.current += 1; // nothing still being looked for may start now
       destroyHls();
       // stop pulling a stream out of an embed if the player closed meanwhile
       ipcRenderer.invoke('cancel-sniff').catch(() => {});
@@ -361,7 +366,11 @@ const VideoPlayer: React.FC<{
     const chosen = STORE.get('source_flag') as string;
     if (flag === chosen || announcedSource.current === flag) return;
     announcedSource.current = flag;
-    toast(`Playing from ${getSourceName(flag)} (${getSourceName(chosen)} couldn't play it)`, {
+    const why =
+      chosen === LOCAL_FLAG
+        ? `this episode isn't downloaded as ${STORE.get('dubbed') === true ? 'Dub' : 'Sub'}`
+        : `${getSourceName(chosen)} couldn't play it`;
+    toast(`Playing from ${getSourceName(flag)} (${why})`, {
       duration: 5000,
     });
   };
@@ -698,6 +707,7 @@ const VideoPlayer: React.FC<{
 
   useEffect(() => {
     if (source === null) return;
+    pendingRef.current = null;
     try {
       setPlayerError(null);
       const embed = (source as any).embed as string | undefined;
@@ -1118,7 +1128,8 @@ const VideoPlayer: React.FC<{
     videoRef.current?.querySelector('track')?.remove();
     setCurrentSubtitle(null);
     setSubtitleNote(null);
-    playingRef.current = { video, headers, subtitles, torrent: /^http:\/\/127\.0\.0\.1:/.test(video?.url ?? '') };
+    const started = { video, headers, subtitles, torrent: /^http:\/\/127\.0\.0\.1:\d+\/webtorrent\//.test(video?.url ?? '') };
+    playingRef.current = started;
     if (castRef.current) {
       const tracks = (subtitles ?? []).filter((t) => t.lang && !/^thumbnails$/i.test(t.lang));
       setSubtitleTracks(tracks);
@@ -1154,6 +1165,7 @@ const VideoPlayer: React.FC<{
         element.addEventListener(
           'loadeddata',
           () => {
+            if (playingRef.current !== started) return; // another source took over
             const currentTrack = pickStartingSubtitle(tracks, STORE.get('subtitle_language') as string);
             if (currentTrack) setSubtitleTrack(currentTrack);
           },
@@ -1244,10 +1256,11 @@ const VideoPlayer: React.FC<{
           )
         ) {
           const tracks = subtitles;
+          const started = playingRef.current;
           setSubtitleTracks(tracks);
 
           videoRef.current.addEventListener('loadeddata', () => {
-            if (!videoRef.current) return;
+            if (!videoRef.current || playingRef.current !== started) return;
 
             const currentTrack = pickStartingSubtitle(
               tracks,
@@ -1381,7 +1394,9 @@ const VideoPlayer: React.FC<{
   const playVideoAndSetTime = () => {
     try {
       if (videoRef.current) {
+        const started = playingRef.current;
         setTimeout(() => {
+          if (playingRef.current !== started) return; // another source took over
           if (isStartPaused()) {
             setPlaying(false);
             setShowControls(true);
@@ -1588,6 +1603,16 @@ const VideoPlayer: React.FC<{
     }
   };
 
+  /** how long the controls stay, by what the mouse rests on */
+  const hideDelay = () => {
+    const on = (selector: string) => !!containerRef.current?.querySelector(selector);
+    // looking at the pictures above the seek bar, which can take a moment to load
+    if (on('.video-timeline:hover')) return Math.max(8000, getHideDelay());
+    if (on('.up-controls button:hover, .bottom-controls button:hover, .bottom-controls .mini-volume:hover'))
+      return Math.max(2000, getHideDelay());
+    return getHideDelay();
+  };
+
   const handleVideoPause = () => {
     setPlaying(false); // also when paused by media keys / the OS overlay
     setShowPauseInfo(false);
@@ -1614,9 +1639,7 @@ const VideoPlayer: React.FC<{
         }
       },
       // resting on a button: a click there must not fall through to the video
-      containerRef.current?.querySelector('.up-controls button:hover, .bottom-controls button:hover, .bottom-controls .mini-volume:hover')
-        ? Math.max(2000, getHideDelay())
-        : getHideDelay(),
+      hideDelay(),
     );
   };
 
@@ -1656,9 +1679,7 @@ const VideoPlayer: React.FC<{
         }
       },
       // resting on a button: a click there must not fall through to the video
-      containerRef.current?.querySelector('.up-controls button:hover, .bottom-controls button:hover, .bottom-controls .mini-volume:hover')
-        ? Math.max(2000, getHideDelay())
-        : getHideDelay(),
+      hideDelay(),
     );
 
     const video = videoRef.current;
@@ -1764,7 +1785,7 @@ const VideoPlayer: React.FC<{
   const openTorrentList = async () => {
     const choice = await askForTorrent({
       anilistId: String(listAnimeRef.current.media.id),
-      episode: episodeRef.current,
+      episode: wantedEpisode(),
       dubbed: STORE.get('dubbed') as boolean,
       playing: getPlaybackSource() === 'TORRENT' ? describePlayingTorrent() : null,
       onOtherSources: () => setShowSources(true),
@@ -1774,37 +1795,90 @@ const VideoPlayer: React.FC<{
 
   /** B: the torrents for this episode while watching one, else the sources */
   const openSources = () => {
-    if (!episodeRef.current) return; // nothing has played yet
     if (getPlaybackSource() === 'TORRENT') openTorrentList();
     else setShowSources(true);
   };
 
-  /** plays this episode from another source, from the same spot; what's on keeps playing until it's found */
+  /** the newest switch, while it's looking; keeps: what's on plays until it's found */
+  const switchRef = useRef<{ flag: string; keeps: boolean } | null>(null);
+
+  /** a click in the source list */
+  const pickSource = (flag: string) => {
+    const switching = switchRef.current;
+    if (switching?.flag === flag) return;
+    if (flag !== getPlaybackSource() || (switching && !switching.keeps)) {
+      switchSource(flag);
+      return;
+    }
+    if (!switching) return;
+    // back to the one that's still playing
+    changeRequest.current += 1;
+    switchRef.current = null;
+    toast.dismiss('switch-source');
+  };
+
+  /**
+   * Plays this episode from another source, from the same spot. What's on keeps
+   * playing until it's found; what is still loading stops right away.
+   */
   const switchSource = async (flag: string, torrent?: TorrentChoice) => {
     const from = getPlaybackSource();
-    const episode = episodeRef.current;
+    const episode = wantedEpisode();
     const name = getSourceName(flag);
-    const before = changeRequest.current;
-    const stale = () => changeRequest.current !== before;
+    const pending = pendingRef.current;
+    const first = !pending && !episodeRef.current; // the page is still looking for it
+    const started = !!embedUrl || !!castRef.current || (videoRef.current?.readyState ?? 0) >= 2;
+    const loadingOld = first || !!pending || !started;
     const position = () => (embedUrl ? currentTimeRef.current : videoRef.current?.currentTime) ?? 0;
-    let resumeAt = position();
+    const watchedTo = () => getAnimeHistory(listAnimeRef.current.media.id as number)?.history[episode]?.time ?? 0;
+    let resumeAt = pending ? pending.startAt ?? 0 : (!first && position()) || (started ? 0 : watchedTo());
+
+    // the newest choice wins: anything still being looked for is dropped
+    const request = ++changeRequest.current;
+    const stale = () => changeRequest.current !== request;
+    const mine = { flag, keeps: !loadingOld && !torrent };
+    switchRef.current = mine;
+    onCancelLoad?.();
+
+    /** ends the old picture (or its download) */
+    const clearOld = () => {
+      destroyHls();
+      stopExtraAudio();
+      playingRef.current = null;
+      setEmbedUrl(null);
+      videoRef.current?.pause();
+      videoRef.current?.removeAttribute('src');
+      videoRef.current?.load();
+    };
+    if (loadingOld) {
+      setPlayerError(null);
+      ipcRenderer.invoke('cancel-sniff').catch(() => {});
+      if (from === 'TORRENT' && !torrent) stopTorrent(true);
+      pendingRef.current = { episode, startAt: resumeAt };
+      if (!started) clearOld();
+      onChangeLoading(true);
+      setStreamStatus(torrent ? 'Starting the torrent...' : `Looking on ${name}...`);
+    }
+
     let told = false;
     toast.loading(torrent ? 'Starting the torrent...' : `Looking on ${name}...`, { id: 'switch-source' });
     try {
       const id = await withTimeout(matchIn(flag, listAnimeRef.current, episode), 15000, 'Matching');
-      if (!id) throw new Error('No match');
       if (stale()) return;
+      if (!id) throw new Error('No match');
       if (torrent) {
         // the engine plays one torrent at a time, so the old picture goes now
-        resumeAt = position();
+        if (!loadingOld) resumeAt = position();
+        pendingRef.current = { episode, startAt: resumeAt };
         setNextTorrent(torrent);
         setPlayerError(null);
-        setEmbedUrl(null);
-        destroyHls();
-        videoRef.current?.pause();
-        videoRef.current?.removeAttribute('src');
-        videoRef.current?.load();
+        clearOld();
         onChangeLoading(true);
+      }
+      if (!mine.keeps) {
+        setPlaybackSource(flag);
+        providerIdRef.current = id;
+        prefetchRef.current = null;
       }
       const video: any = await withTimeout(
         getSourceFromProvider(id, episode, flag),
@@ -1813,8 +1887,7 @@ const VideoPlayer: React.FC<{
       );
       if (stale()) return;
       if (!hasStream(video)) throw new Error('No stream');
-      ++changeRequest.current;
-      if (!torrent) resumeAt = position();
+      if (mine.keeps) resumeAt = position();
       setPlaybackSource(flag);
       providerIdRef.current = id;
       prefetchRef.current = null;
@@ -1823,16 +1896,39 @@ const VideoPlayer: React.FC<{
       setPlayerError(null);
       destroyHls();
       showSource(video, episode, episodeListRef.current, resumeAt > 5 ? resumeAt : undefined);
-      if (from === 'TORRENT' && flag !== 'TORRENT') stopTorrent();
+      if (from === 'TORRENT' && flag !== 'TORRENT' && !loadingOld) stopTorrent();
       told = true;
       toast.success(`Playing from ${name}`, { id: 'switch-source', duration: 2500 });
     } catch (error) {
+      if (stale()) return;
       logError(`Switching to ${name} failed`, error);
-      told = !stale();
-      if (told) toast.error(`${name} doesn't have episode ${episode}`, { id: 'switch-source', duration: 4000 });
+      told = true;
+      toast.error(`${name} doesn't have episode ${episode}`, { id: 'switch-source', duration: 4000 });
+      if (mine.keeps) return;
+      // nothing is on any more: another source, or say so
+      const found = await runFallback(episode, listAnimeRef.current, [flag], stale).catch(() => null);
+      if (stale()) return;
+      if (found) {
+        showSource(found.video, episode, episodeListRef.current, resumeAt > 5 ? resumeAt : undefined);
+        return;
+      }
+      onChangeLoading(false);
+      setPlayerError({
+        title: 'No stream found',
+        message: `${name} has no playable stream for episode ${episode}.`,
+        error,
+        context: errorContext({ requestedEpisode: episode }),
+        retry: () => {
+          setPlayerError(null);
+          switchSource(flag, torrent);
+        },
+      });
     } finally {
-      setNextTorrent(null);
-      if (!told) toast.dismiss('switch-source');
+      if (switchRef.current === mine) {
+        switchRef.current = null;
+        if (torrent) setNextTorrent(null);
+        if (!told) toast.dismiss('switch-source');
+      }
     }
   };
 
@@ -1881,6 +1977,10 @@ const VideoPlayer: React.FC<{
 
   // bumps on every episode change; a slower earlier lookup can't undo a newer click
   const changeRequest = useRef(0);
+  /** the episode that's being looked for, until it's shown */
+  const pendingRef = useRef<{ episode: number; startAt?: number } | null>(null);
+  /** what is on, or will be in a moment */
+  const wantedEpisode = () => pendingRef.current?.episode || episodeRef.current || animeEpisodeNumber;
 
   const changeEpisode = async (
     episode: number | null, // null to play the current episode
@@ -1889,6 +1989,7 @@ const VideoPlayer: React.FC<{
     setPlayerError(null);
     if (episode !== null) startPaused(false);
     const request = ++changeRequest.current;
+    onCancelLoad?.();
     try {
       return await changeEpisodeUnsafe(episode, reloadAtPreviousTime, request);
     } catch (error) {
@@ -1921,7 +2022,7 @@ const VideoPlayer: React.FC<{
     const sequel = getSequel(listAnime.media);
     const episodeCount = getEpisodeCount();
 
-    let episodeToPlay = episode || episodeNumber;
+    let episodeToPlay = episode || episodeNumber || animeEpisodeNumber;
     let episodes = episodeList;
     let anime = listAnime;
 
@@ -1942,6 +2043,7 @@ const VideoPlayer: React.FC<{
     ) {
       const animeId = sequel.id;
       const media = await getAnimeInfo(sequel.id);
+      if (stale()) return false;
 
       anime = {
         id: null,
@@ -1970,6 +2072,8 @@ const VideoPlayer: React.FC<{
     var previousTime = 0;
     if (reloadAtPreviousTime && videoRef.current)
       previousTime = videoRef.current?.currentTime;
+    if (stale()) return false;
+    pendingRef.current = { episode: episodeToPlay, startAt: reloadAtPreviousTime ? previousTime : undefined };
 
     let source: any = null;
     try {
@@ -2067,6 +2171,7 @@ const VideoPlayer: React.FC<{
     onChangeLoading(true);
     const request = ++changeRequest.current;
     const stale = () => request !== changeRequest.current;
+    pendingRef.current = { episode, startAt: resumeAt };
     (async () => {
       const found = await runFallback(episode, listAnimeRef.current, failed, stale);
       if (stale()) return;
@@ -2095,6 +2200,7 @@ const VideoPlayer: React.FC<{
     episodes: EpisodeInfo[] | undefined,
     startAt?: number,
   ) => {
+    pendingRef.current = null;
     setEpisodeNumber(episodeToPlay);
     episodeRef.current = episodeToPlay; // the TV's title is read before the next render
     setEpisodeTitle(episodes?.[episodeToPlay]?.title?.en ?? `Episode ${episodeToPlay}`);
@@ -2401,14 +2507,14 @@ const VideoPlayer: React.FC<{
         {showSources && !mini && (
           <SourcePicker
             listAnimeData={listAnime}
-            episode={episodeNumber}
+            episode={wantedEpisode()}
             current={getPlaybackSource()}
             torrentName={getPlaybackSource() === 'TORRENT' ? describePlayingTorrent()?.title : undefined}
             onClose={() => setShowSources(false)}
             onPick={(flag) => {
               setShowSources(false);
               if (flag === 'TORRENT') openTorrentList();
-              else if (flag !== getPlaybackSource()) switchSource(flag);
+              else pickSource(flag);
             }}
           />
         )}
@@ -2615,6 +2721,7 @@ const VideoPlayer: React.FC<{
               currentTime={currentTime}
               duration={duration}
               skipEvents={skipEvents}
+              playing={playingRef.current}
               buffered={buffered}
               playVideo={playVideo}
               pauseVideo={pauseVideo}
@@ -2746,7 +2853,6 @@ const VideoPlayer: React.FC<{
             }}
           />
         </div>
-        <Toaster />
       </>
     ),
     videoPlayerRoot!,

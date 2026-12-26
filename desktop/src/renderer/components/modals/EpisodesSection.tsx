@@ -7,6 +7,7 @@ import { getAnimeHistory } from '../../../modules/history';
 import { getAvailableEpisodes, parseAirdate } from '../../../modules/utils';
 import { ListAnimeData } from '../../../types/anilistAPITypes';
 import { EpisodeInfo } from '../../../types/types';
+import { EpisodeDownload } from '../Downloads';
 import Select from '../Select';
 import EpisodeEntry from './EpisodeEntry';
 
@@ -173,6 +174,7 @@ const EpisodesSection: React.FC<EpisodesSectionProps> = ({
                       episodesInfo ? `${episodesInfo[episode]?.length}min` : ''
                     }
                     loading={loading}
+                    action={<EpisodeDownload media={listAnimeData.media} episode={episode} />}
                   />
                 );
               })}

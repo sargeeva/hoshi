@@ -52,7 +52,7 @@ export interface CustomSource {
   watchUrl: string;
   /** JSON object of extra request headers, e.g. {"x-api-key":"..."} */
   headers: string;
-  kind?: Reader | 'torrent';
+  kind?: Reader | 'torrent' | 'local';
   /** embed players that refuse sandboxed frames (main.ts still blocks popups) */
   embedNoSandbox?: boolean;
   /** set automatically once the site has shown a human check */
@@ -167,7 +167,7 @@ const isTextList = (value: unknown) =>
 /** what's wrong with an entry, or null */
 const problemWith = (s: any): string | null => {
   if (!s || typeof s !== 'object') return 'is not an object';
-  if (typeof s.id !== 'string' || !/^[a-z0-9_-]{2,40}$/i.test(s.id) || flagOf(s.id) === 'TORRENT')
+  if (typeof s.id !== 'string' || !/^[a-z0-9_-]{2,40}$/i.test(s.id) || ['TORRENT', 'LOCAL'].includes(flagOf(s.id)))
     return 'has no usable "id"';
   if (typeof s.name !== 'string' || !s.name.trim()) return 'has no "name"';
   if (s.reader !== undefined && !READERS.includes(s.reader))

@@ -7,7 +7,7 @@ import axios from 'axios';
 import Store from 'electron-store';
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import { EPISODES_INFO_URL } from '../../../constants/utils';
 import { AnimeExtras, getAnimeExtras, getAnimeInfo } from '../../../modules/anilist/anilistApi';
@@ -441,6 +441,9 @@ const AnimeModal: React.FC<AnimeModalProps> = ({
         playEpisode(playing.providerAnimeId, playing.episode, getPlaybackSource()),
       onLocalProgressChange: handleLocalProgressChange,
       onClose: handlePlayerClose,
+      onCancelLoad: () => {
+        playAttempt.current++;
+      },
       onWrongShow: handleWrongShow,
     });
     return attempt;
@@ -795,7 +798,6 @@ const AnimeModal: React.FC<AnimeModalProps> = ({
           </div>
         </div>
       </ModalPage>
-      <Toaster />
     </>,
     modalsRoot!,
   );

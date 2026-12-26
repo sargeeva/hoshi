@@ -16,6 +16,7 @@ import { OS } from '../modules/os';
 import { initSyncServer } from './syncServer';
 import { initTorrent } from './torrent';
 import { initCast } from './cast';
+import { initDownloads } from './downloads';
 import { openUrl, readAll } from './webRequest';
 import { registerFrameGen } from './framegen';
 import { adoptPopout, initPopout, popoutOptions } from './popout';
@@ -669,6 +670,7 @@ app
     initSyncServer(() => mainWindow);
     initTorrent();
     initCast(() => mainWindow, headersFor);
+    initDownloads(() => mainWindow, headersFor);
     app.on('activate', () => {
       // On macOS it's common to re-create a window in the app when the
       // dock icon is clicked and there are no other windows open.

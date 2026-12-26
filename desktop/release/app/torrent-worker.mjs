@@ -435,12 +435,16 @@ const hashOf = (link, hash) => {
 }
 
 let current = null
+/** goes up with every play and stop, so an older play still getting ready gives up */
+let turn = 0
 
 const commands = {
   async play ({ link, hash, episode, storage = 'temp', folder, ramMB = 4096, keep = false, readyTimeout = 45000 }) {
+    const mine = ++turn
     const id = hashOf(link, hash)
     let torrent = id ? await client.get(id) : null
     await removeForNewPlay(id)
+    if (mine !== turn) throw new Error('stopped')
     if (torrent?.destroyed) torrent = null
     if (!torrent) {
       const opts = { deselect: true, announce: TRACKERS }
@@ -472,6 +476,7 @@ const commands = {
         throw error
       }
     }
+    if (mine !== turn) throw new Error('stopped')
     const info = torrent._hoshi
     if (info.dir && !info.created.length && !info.root) {
       // note what already exists before anything is written
@@ -483,10 +488,12 @@ const commands = {
     if (!file) throw new Error(`episode ${episode} isn't in this torrent`)
     const keepIt = !!keep && !!info.dir && storage === 'folder'
     info.background = false
-    if (keepIt) info.keepPaths.add(join(info.dir, file.path))
+    const path = info.dir && join(info.dir, file.path)
+    const newlyKept = keepIt && !info.keepPaths.has(path) && info.created.includes(path)
+    if (keepIt) info.keepPaths.add(path)
     // other episodes being kept from the same batch keep downloading
     for (const f of torrent.files) if (f !== file && !(info.dir && info.keepPaths.has(join(info.dir, f.path)))) f.deselect()
-    current = { torrent, file, keep: keepIt }
+    current = { torrent, file, keep: keepIt, newlyKept }
     await readSubtitles(torrent, file)
     return {
       url: `http://127.0.0.1:${streamServer.address().port}${file.streamURL}`,
@@ -527,13 +534,34 @@ const commands = {
     }
   },
 
-  /** the player closed: a kept episode keeps downloading, everything else goes */
-  async stop ({ quitting = false } = {}) {
+  /** the downloaded parts of the file that's on, as [from, to] from 0 to 1 */
+  ranges () {
+    const { torrent, file } = current ?? {}
+    if (!torrent || torrent.destroyed || !torrent.bitfield) return []
+    const size = torrent.pieceLength
+    const first = Math.floor(file.offset / size)
+    const last = Math.floor((file.offset + file.length - 1) / size)
+    const at = (piece) => Math.max(0, Math.min(1, (piece * size - file.offset) / file.length))
+    const ranges = []
+    for (let i = first; i <= last; i++) {
+      if (!torrent.bitfield.get(i)) continue
+      const from = i
+      while (i < last && torrent.bitfield.get(i + 1)) i++
+      ranges.push([at(from), at(i + 1)])
+    }
+    return ranges
+  },
+
+  /** the player closed: a kept episode keeps downloading, everything else goes.
+   *  abandon: switched away before it played, so it isn't kept either */
+  async stop ({ quitting = false, abandon = false } = {}) {
+    turn++
     stopSubs()
     const playing = current
     current = null
     const torrent = playing?.torrent
     const info = torrent?._hoshi
+    if (abandon && playing?.newlyKept) info.keepPaths.delete(join(info.dir, playing.file.path))
     const kept = info?.dir ? torrent.files.filter((f) => info.keepPaths.has(join(info.dir, f.path))) : []
     if (!quitting && kept.length && !torrent.destroyed && kept.some((f) => f.progress < 1)) {
       info.background = true

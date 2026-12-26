@@ -26,6 +26,8 @@ export interface PlayerProps {
   /** must call closePlayer */
   onClose: () => void;
   onWrongShow?: (episode: number, flag: string) => void;
+  /** the player found something else to play: drop the page's own lookup */
+  onCancelLoad?: () => void;
 }
 
 export interface PlayerSession {

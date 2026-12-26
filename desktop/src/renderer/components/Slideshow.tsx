@@ -4,7 +4,6 @@ import { faArrowUpRightFromSquare, faPlay } from '@fortawesome/free-solid-svg-ic
 import axios from 'axios';
 import DOMPurify from 'dompurify';
 import React, { useEffect, useRef, useState } from 'react';
-import toast, { Toaster } from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 
 import { EPISODES_INFO_URL } from '../../constants/utils';
@@ -22,14 +21,17 @@ import { EpisodeInfo } from '../../types/types';
 import { ButtonMain } from './Buttons';
 import AnimeModal from './modals/AnimeModal';
 import AutomaticProviderSearchModal from './modals/AutomaticProviderSearchModal';
+import { useBannerDrag } from './useBannerDrag';
 
 interface SlideProps {
   listAnimeData: ListAnimeData;
   index: number;
   isVisible: boolean;
+  /** a click on the piece of it that shows beside the current one */
+  onGoTo: () => void;
 }
 
-const Slide: React.FC<SlideProps> = ({ listAnimeData, index, isVisible }) => {
+const Slide: React.FC<SlideProps> = ({ listAnimeData, index, isVisible, onGoTo }) => {
   const style = getComputedStyle(document.body);
 
   const owner = useRef({}).current; // of the player (modules/playerSession.ts)
@@ -84,17 +86,27 @@ const Slide: React.FC<SlideProps> = ({ listAnimeData, index, isVisible }) => {
     setShowAutomaticProviderSerchModal(true);
   };
 
+  const playAttempt = useRef(0);
   const playEpisode = async (providerAnimeId: string) => {
+    const attempt = ++playAttempt.current;
+    const cancel = () => {
+      playAttempt.current++;
+    };
     openPlayer(owner, {
       source: null,
       listAnimeData,
       animeEpisodeNumber: 1,
       loading: true,
       onLocalProgressChange: () => {}, // no need to local update anything in slideshow
-      onClose: () => closePlayer(owner),
+      onClose: () => {
+        cancel();
+        closePlayer(owner);
+      },
+      onCancelLoad: cancel,
     });
     updatePlayer(owner, { episodesInfo: await fetchEpisodesInfo() });
     const video = await getSourceFromProvider(providerAnimeId, 1);
+    if (attempt !== playAttempt.current) return; // closed, or another source was picked
     updatePlayer(owner, video ? { source: video, loading: false } : { loading: false });
   };
 
@@ -117,7 +129,14 @@ const Slide: React.FC<SlideProps> = ({ listAnimeData, index, isVisible }) => {
           onClose={() => setShowModal(false)}
         />
       )}
-      <div className="slide">
+      <div
+        className={`slide ${isVisible ? '' : 'beside'}`}
+        onClickCapture={(event) => {
+          if (isVisible) return;
+          event.stopPropagation(); // not its (invisible) buttons
+          onGoTo();
+        }}
+      >
         <div
           className={`shadow-overlay ${shadowAnimationClasses}`}
           // style={{ display: isVisible ? 'block' : 'none' }}
@@ -179,7 +198,6 @@ const Slide: React.FC<SlideProps> = ({ listAnimeData, index, isVisible }) => {
           }
         />
       </div>
-      <Toaster />
     </>
   );
 };
@@ -197,6 +215,8 @@ const Slideshow: React.FC<SlideshowProps> = ({
 
   const [animeData, setAnimeData] = useState<ListAnimeData[] | undefined>();
 
+  const drag = useBannerDrag(currentIndex, animeData?.length ?? 0, setCurrentIndex);
+
   useEffect(() => {
     setAnimeData(
       listAnimeData
@@ -207,17 +227,10 @@ const Slideshow: React.FC<SlideshowProps> = ({
   }, [listAnimeData]);
 
   useEffect(() => {
-    const intervalId = setInterval(goToNext, 12500);
+    const intervalId = setInterval(() => !drag.dragging.current && goToNext(), 12500);
 
     return () => clearInterval(intervalId);
   }, [animeData, currentIndex]);
-
-  const goToPrevious = () => {
-    if (!animeData) return;
-    const newIndex =
-      currentIndex === 0 ? animeData.length - 1 : currentIndex - 1;
-    setCurrentIndex(newIndex);
-  };
 
   const goToNext = () => {
     if (!animeData) return;
@@ -239,7 +252,10 @@ const Slideshow: React.FC<SlideshowProps> = ({
         <div className="slideshow-container">
           <div
             className="slideshow-wrapper show-opacity"
-            style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+            ref={drag.wrapperRef}
+            onPointerDown={drag.onPointerDown}
+            onDragStart={(event) => event.preventDefault()}
+            style={{ transform: drag.transform }}
           >
             {animeData &&
               animeData.map((listAnimeData, index) => (
@@ -248,6 +264,7 @@ const Slideshow: React.FC<SlideshowProps> = ({
                   listAnimeData={listAnimeData}
                   index={index}
                   isVisible={index === currentIndex}
+                  onGoTo={() => goToIndex(index)}
                 />
               ))}
           </div>

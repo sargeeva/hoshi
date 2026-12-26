@@ -17,6 +17,8 @@ interface EpisodeEntryProps {
   duration: string | null;
   progress: number | null;
   loading?: boolean;
+  /** a button in the corner */
+  action?: React.ReactNode;
 }
 
 // some episodes have no air date or length ("undefined undefined", "undefinedmin")
@@ -33,10 +35,12 @@ const EpisodeEntry: React.FC<EpisodeEntryProps> = ({
   duration,
   progress,
   loading,
+  action,
 }) => {
   progress = Math.ceil(progress ?? 0);
   return (
     <div className="episode-entry" onClick={onPress}>
+      {action}
       {hasInfoLoaded ? (
         <div className="image show-opacity">
           <img src={cover ?? ''} alt="episode cover" />

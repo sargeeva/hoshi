@@ -50,7 +50,7 @@ import {
 import * as os from 'os';
 import { useLocation } from 'react-router-dom';
 import React, { useContext, useRef, useEffect, useState } from 'react';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import { getViewerInfo } from '../../modules/anilist/anilistApi';
 import { getOptions, makeRequest } from '../../modules/requests';
@@ -1188,7 +1188,7 @@ const TorrentSection: React.FC<{ onSourcesChange: () => void }> = ({ onSourcesCh
     <>
       <Group title="Torrent streaming">
         <CheckboxElement
-          label="Stream from torrents (experimental)"
+          label="Stream from torrents"
           hint={
             enabled
               ? 'Pick Torrent as the source to use it. The best result plays while it downloads; it is never used as an automatic fallback.'
@@ -2365,7 +2365,6 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
           </div>
         </div>
       </div>
-      <Toaster />
     </div>
   );
 };

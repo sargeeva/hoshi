@@ -244,6 +244,7 @@ const VideoSettings = forwardRef<HTMLDivElement, SettingsProps>(
       if (onDubInFile(!watchDubbed)) {
         STORE.set('dubbed', !watchDubbed);
         setWatchDubbed(!watchDubbed);
+        window.dispatchEvent(new Event('play-choice')); // the anime page behind it
         return;
       }
       const previous = STORE.get('dubbed');
@@ -253,6 +254,7 @@ const VideoSettings = forwardRef<HTMLDivElement, SettingsProps>(
 
       if (await onChangeEpisode(null, true)) {
         setWatchDubbed(!watchDubbed);
+        window.dispatchEvent(new Event('play-choice'));
         setChangeEpisodeLoading(false);
       } else {
         STORE.set('dubbed', previous);

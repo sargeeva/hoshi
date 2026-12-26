@@ -4,6 +4,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faCirclePlay,
+  faFlask,
   faGear,
   faLayerGroup,
   faMagnet,
@@ -79,12 +80,13 @@ import { HdrMode, canShowHdr, getHdrMode, setHdrMode } from '../../modules/hdr';
 import * as os from 'os';
 import { useLocation } from 'react-router-dom';
 import React, { useContext, useRef, useEffect, useState } from 'react';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import { getViewerInfo } from '../../modules/anilist/anilistApi';
 import { getOptions, makeRequest } from '../../modules/requests';
 import { AuthContext } from '../App';
 import Heading from '../components/Heading';
+import { DownloadsSettings } from '../components/Downloads';
 import SourceListsSection from '../components/SourceListsSection';
 import UpdatesSection from '../components/UpdatesSection';
 import {
@@ -106,6 +108,7 @@ import {
   resolveSource,
   getSourceCategory,
 } from '../../modules/providers/custom';
+import { isLocalOn, LOCAL_FLAG } from '../../modules/downloadSettings';
 import { DEFAULT_REDIRECT_URI, getClientData, setClientData } from '../../modules/anilistClient';
 import {
   CheckboxElement,
@@ -207,6 +210,7 @@ export const getSourceOptions = (): Option[] => [
     label: `⭐ ${s.name}${s.kind === 'embed' ? ' [E]' : ''}${s.needsHumanCheck ? ' ⚠' : ''}`,
   })),
   ...(isTorrentEnabled() ? [{ value: TORRENT_FLAG, label: 'Torrent' }] : []),
+  ...(isLocalOn() ? [{ value: LOCAL_FLAG, label: 'Local' }] : []),
 ];
 
 const withoutTag = (name: string) => name.replace(/\s*\[[NE]\]\s*$/, '');
@@ -243,6 +247,12 @@ export const getGroupedSourceOptions = (): Option[] => {
       ? [
           { value: '__header_torrent', label: 'Torrent', header: true },
           { value: TORRENT_FLAG, label: 'Torrent (extensions)' },
+        ]
+      : []),
+    ...(isLocalOn()
+      ? [
+          { value: '__header_local', label: 'Downloaded', header: true },
+          { value: LOCAL_FLAG, label: 'Local' },
         ]
       : []),
   ];
@@ -1215,7 +1225,7 @@ const TorrentSection: React.FC<{ onSourcesChange: () => void }> = ({ onSourcesCh
     <>
       <Group title="Torrent streaming">
         <CheckboxElement
-          label="Stream from torrents (experimental)"
+          label="Stream from torrents"
           hint={
             enabled
               ? 'Pick Torrent as the source to use it. The best result plays while it downloads; it is never used as an automatic fallback.'
@@ -1633,15 +1643,15 @@ const NavLayoutSetting: React.FC = () => {
   );
 };
 
-/** an anime as a card or as its own page (modules/infoPage.ts) */
+/** an anime on its own page, or in a pop-up (modules/infoPage.ts) */
 const InfoPageSetting: React.FC = () => {
   const [full, setFull] = useState<boolean>(isInfoPageFull);
   return (
     <CheckboxElement
-      label="Open anime on their own page"
-      hint="Off: they open as a card over the page you're on."
-      keywords="info card full"
-      checked={full}
+      label="Open anime in a pop-up"
+      hint="Shows them over the page you're on, instead of on a page of their own."
+      keywords="info card full own page popup window"
+      checked={!full}
       onChange={() => {
         setInfoPageFull(!full);
         setFull(!full);
@@ -2544,6 +2554,19 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
       ),
     },
     {
+      name: 'Experiments',
+      about: 'New things that may still change',
+      icon: faFlask,
+      content: () => (
+        <DownloadsSettings
+          onSourcesChange={() => {
+            setSourceOptions(getGroupedSourceOptions());
+            setSelectedLanguage(STORE.get('source_flag') as string);
+          }}
+        />
+      ),
+    },
+    {
       name: 'Account & Sync',
       about: 'AniList, your devices, backup',
       icon: faRotate,
@@ -2685,7 +2708,6 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
           </div>
         </div>
       </div>
-      <Toaster />
     </div>
   );
 };

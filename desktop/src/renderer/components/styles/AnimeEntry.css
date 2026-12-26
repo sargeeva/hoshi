@@ -209,3 +209,18 @@
   cursor: progress;
   opacity: 0.75;
 }
+
+/* all of a title that is cut off (modules/fullTitle.ts) */
+.full-title {
+  position: fixed;
+  z-index: 8000;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  color: var(--font-1);
+  font-size: 1.05rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

@@ -1,3 +1,4 @@
+import { LOCAL_FLAG } from './downloadSettings';
 import Store from 'electron-store';
 
 import { AnimeHistoryEntry, History } from '../types/historyTypes';
@@ -167,6 +168,11 @@ const collectSettings = (): SyncedSettings => {
     const value = STORE.get(key);
     if (value !== undefined) values[key] = value;
   });
+  // downloads are only on this PC, and so is the choice to play them
+  if (values.source_flag === LOCAL_FLAG) {
+    delete values.source_flag;
+    delete stamps.source_flag;
+  }
   return { values, stamps };
 };
 
@@ -200,6 +206,7 @@ const applySettings = (merged?: SyncedSettings) => {
   ALL_SETTINGS.forEach((key) => {
     if (!(key in (merged.stamps ?? {}))) return;
     const value = merged.values?.[key];
+    if (key === 'source_flag' && STORE.get(key) === LOCAL_FLAG) return;
     // a source this device doesn't have (yet): keep its own choice
     if (key === 'source_flag' && value !== undefined && !resolveSource(value as string)) return;
     if (fingerprint(value) !== fingerprint(STORE.get(key))) {

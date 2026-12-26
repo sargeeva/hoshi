@@ -10,6 +10,29 @@
   display: flex;
   padding-right: 25px;
   transition: transform 1s ease;
+  cursor: grab;
+  user-select: none;
+  /* sideways pulls are ours, up and down scrolls the page */
+  touch-action: pan-y;
+}
+
+.slideshow-wrapper.dragging,
+.slideshow-wrapper.dragging * {
+  cursor: grabbing;
+}
+
+.slideshow-wrapper.dragging {
+  transition: none;
+}
+
+/* the pieces of the previous and next one */
+.slide.beside,
+.slide.beside * {
+  cursor: pointer;
+}
+
+.slide.beside:hover img {
+  filter: brightness(1.2);
 }
 
 .slideshow-container .shadow-overlay {

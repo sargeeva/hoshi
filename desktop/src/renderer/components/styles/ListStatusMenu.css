@@ -110,6 +110,7 @@
 
 .list-status-popup {
   position: absolute;
+  background: transparent;
   top: calc(100% + 8px);
   left: 0;
   z-index: 30;

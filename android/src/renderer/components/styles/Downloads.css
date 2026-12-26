@@ -1,0 +1,176 @@
+/* progress around / instead of the download icon */
+.download-ring {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.download-ring circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 2.5;
+}
+
+.download-ring circle.done {
+  stroke: var(--color-important);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s linear;
+}
+
+.download-button .list-status-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.download-note {
+  margin: 4px 12px 8px;
+  font-size: 0.9rem;
+  color: var(--font-3);
+  white-space: nowrap;
+}
+
+/* its menu */
+.list-status-menu .download-go {
+  margin-left: auto;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.list-status-menu .download-count {
+  margin-left: auto;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--font-3);
+}
+
+.download-episodes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-height: min(340px, 45vh);
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-y: auto;
+}
+
+.download-episodes button {
+  flex-shrink: 0;
+}
+
+.download-episodes button:disabled {
+  cursor: default;
+  background: transparent;
+}
+
+.download-episodes .download-there {
+  color: var(--color-important);
+}
+
+/* on an episode */
+.episode-entry .episode-download {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--font-2);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.episode-entry button.episode-download:hover,
+.episode-entry button.episode-download:focus-visible {
+  background-color: var(--color-3);
+  color: var(--font-1);
+}
+
+.episode-entry .episode-download.have {
+  color: var(--color-important);
+  cursor: inherit;
+}
+
+.episode-entry .episode-download.failed {
+  color: var(--color-warning);
+}
+
+.episode-entry:has(.episode-download) .episode-content .title {
+  padding-right: 40px;
+}
+
+/* Settings > Experiments */
+.download-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 420px;
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.download-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.download-row .download-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.download-row .download-text p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--font-1);
+}
+
+.download-row .download-text span {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--font-3);
+}
+
+.download-row.download-failed .download-text span {
+  color: var(--color-warning);
+}
+
+.download-row .download-bar {
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--color-3);
+}
+
+.download-row .download-bar div {
+  height: 100%;
+  background-color: var(--color-important);
+  transition: width 0.4s linear;
+}
+
+.download-row > button {
+  flex-shrink: 0;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--color-3);
+  color: var(--font-1);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}

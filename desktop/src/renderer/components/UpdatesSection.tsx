@@ -8,9 +8,12 @@ import {
   UpdateState,
   useUpdateState,
 } from '../../modules/updates';
+import Changelog, { ReleaseNotes } from './Changelog';
 import { CheckboxElement, Element, Extra, Group } from './SettingsKit';
 
 const isAndroid = (process as any).platform === 'android';
+// eslint-disable-next-line global-require
+const VERSION: string = require('../../../package.json').version;
 
 const describe = ({ status, version, percent, error }: UpdateState) => {
   switch (status) {
@@ -39,15 +42,15 @@ const describe = ({ status, version, percent, error }: UpdateState) => {
 const UpdatesSection: React.FC = () => {
   const update = useUpdateState();
   const [auto, setAuto] = useState<boolean>(isUpdateCheckOn);
+  const [showChangelog, setShowChangelog] = useState(false);
   const found = update.status === 'available' || update.status === 'ready';
   const busy = update.status === 'checking' || update.status === 'downloading';
   const button = { available: isAndroid ? 'Download' : 'Update', ready: 'Restart and install' }[
     update.status as 'available' | 'ready'
   ];
   return (
-    <Group title="Updates" keywords="update version new">
-      {/* eslint-disable-next-line global-require */}
-      <Element label={`Hoshi ${require('../../../package.json').version}`} hint={describe(update)}>
+    <Group title="Updates" keywords="update version new changelogs history">
+      <Element label={`Hoshi ${VERSION}`} hint={describe(update)}>
         <div className="custom-source-actions">
           <button className={found ? 'primary' : ''} disabled={busy} onClick={found ? startUpdate : checkForUpdates}>
             {button ?? 'Check for updates'}
@@ -58,14 +61,26 @@ const UpdatesSection: React.FC = () => {
         <Extra>
           <div className="update-notes">
             <b>What&apos;s new</b>
-            <p>{update.notes.trim()}</p>
+            <ReleaseNotes text={update.notes} />
           </div>
         </Extra>
       )}
+      <Element label="Version history" hint="What changed in each version." keywords="changelogs">
+        <div className="custom-source-actions">
+          <button aria-expanded={showChangelog} onClick={() => setShowChangelog(!showChangelog)}>
+            {showChangelog ? 'Hide changelogs' : 'Changelogs'}
+          </button>
+        </div>
+      </Element>
+      {showChangelog && (
+        <Extra>
+          <Changelog current={VERSION} />
+        </Extra>
+      )}
       <CheckboxElement
-        label="Look for updates by itself"
-        hint="When Hoshi starts and every hour. Nothing is installed without asking."
-        keywords="automatic"
+        label="Automatic updates"
+        hint="Looks for a new version when Hoshi starts and every hour. Nothing is installed without asking."
+        keywords="look check by itself"
         checked={auto}
         onChange={() => {
           setUpdateCheckOn(!auto);

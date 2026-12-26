@@ -50,7 +50,7 @@ const send = (cmd: string, args?: any): Promise<any> =>
 export const initTorrent = () => {
   ipcMain.handle('torrent', async (_event, cmd: string, args?: any) => {
     // nothing running: no need to start the engine just to stop it
-    if (['stop', 'stats', 'background', 'subtitles', 'subtitleInfo'].includes(cmd) && !worker) return null;
+    if (['stop', 'stats', 'ranges', 'background', 'subtitles', 'subtitleInfo'].includes(cmd) && !worker) return null;
     return send(cmd, args);
   });
 

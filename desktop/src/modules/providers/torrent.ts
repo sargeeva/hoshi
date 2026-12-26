@@ -524,11 +524,17 @@ const engine = (cmd: string, args?: any): Promise<any> => {
 };
 
 export const torrentStats = () => engine('stats').catch(() => null);
-export const stopTorrent = () => {
+/** abandon: it never got to play, so it isn't kept either */
+export const stopTorrent = (abandon = false) => {
   search += 1; // and don't start the next one either
   finding = 0;
-  return engine('stop').catch(() => null);
+  return engine('stop', { abandon }).catch(() => null);
 };
+/** what is downloaded of the file that's on: [from, to] parts, 0 to 1 */
+export const torrentRanges = (): Promise<[number, number][]> =>
+  engine('ranges')
+    .then((ranges) => ranges ?? [])
+    .catch(() => []);
 export const torrentBackground = () => engine('background').catch(() => null);
 /** tracks the MKV header revealed after the stream started */
 export const torrentSubtitles = () => engine('subtitles').catch(() => []);

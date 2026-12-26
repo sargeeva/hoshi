@@ -24,6 +24,7 @@ const configuration: webpack.Configuration = {
 
   entry: {
     main: path.join(webpackPaths.srcMainPath, 'main.ts'),
+    repackWorker: path.join(webpackPaths.srcMainPath, 'downloads/repackWorker.ts'),
     // preload: path.join(webpackPaths.srcMainPath, 'preload.ts'),
   },
 

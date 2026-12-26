@@ -124,6 +124,7 @@ export default class PageApi {
                 url,
                 isM3U8: true,
                 quality: 'default',
+                thumbnails: (data.tracks ?? []).find((t: any) => t?.url && t.kind === 'thumbnails')?.url,
                 skipEvents: {
                   ...(intro ? { intro: { start: intro.start, end: intro.end } } : {}),
                   ...(outro ? { outro: { start: outro.start, end: outro.end } } : {}),

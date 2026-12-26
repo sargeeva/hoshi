@@ -54,7 +54,9 @@ import {
 } from '../../../types/anilistGraphQLTypes';
 import { AuthContext } from '../../App';
 import { ButtonCircle, ButtonMain } from '../Buttons';
+import { PLAY_CHOICE_EVENT, DownloadButton } from '../Downloads';
 import { ListStatusButton } from '../ListStatusMenu';
+import { DOWNLOADS_EVENT, isDownloaded } from '../../../modules/downloads';
 import { getRating, setRating } from '../../../modules/ratings';
 import { getGroupedSourceOptions, getSourceOptions } from '../../tabs/Tab4';
 import { groupOptions } from '../Select';
@@ -166,6 +168,19 @@ export const AnimeModalRating: React.FC<{ listAnimeData: ListAnimeData }> = ({
   );
 };
 
+/** whether Local has this episode, as Sub or Dub (whichever is chosen) */
+const LocalMark: React.FC<{ animeId: number; episode: number }> = ({ animeId, episode }) => {
+  const ok = isDownloaded(animeId, episode, store.get('dubbed') === true);
+  return (
+    <span
+      className={`source-health ${ok ? 'ok' : 'bad'}`}
+      title={ok ? `Episode ${episode} is downloaded` : `Episode ${episode} isn't downloaded`}
+    >
+      {ok ? '✓' : '✗'}
+    </span>
+  );
+};
+
 /**
  * Source picker next to the Sub / Dub picker. Sets the selected source
  * (the same one as Settings > Sources), which Watch then uses.
@@ -175,7 +190,18 @@ export const SourceSelect: React.FC<{
   /** the episode Watch would play (checked when the menu opens) */
   episode?: number;
 }> = ({ listAnimeData, episode }) => {
-  const options = getGroupedSourceOptions();
+  const [options, setOptions] = useState(getGroupedSourceOptions);
+  // "Local" shows up once something is downloaded
+  useEffect(() => {
+    const refresh = () =>
+      setOptions((old) => {
+        const now = getGroupedSourceOptions();
+        return now.length === old.length ? old : now;
+      });
+    refresh();
+    window.addEventListener(DOWNLOADS_EVENT, refresh);
+    return () => window.removeEventListener(DOWNLOADS_EVENT, refresh);
+  }, []);
   // native sources: does each have this episode? (true / false / undefined = checking)
   const [health, setHealth] = useState<Record<string, boolean | undefined>>({});
   const sourceCount = getSourceOptions().length;
@@ -243,6 +269,7 @@ export const SourceSelect: React.FC<{
                   className={option.value === current ? 'active' : ''}
                   onClick={() => {
                     store.set('source_flag', option.value);
+                    window.dispatchEvent(new Event(PLAY_CHOICE_EVENT));
                     setCurrent(option.value);
                     setOpen(false);
                   }}
@@ -268,6 +295,9 @@ export const SourceSelect: React.FC<{
                       {health[option.value] === undefined ? '…' : health[option.value] ? '✓' : '✗'}
                     </span>
                   )}
+                  {getSourceCategory(option.value) === 'local' && episode && listAnimeData?.media.id && (
+                    <LocalMark animeId={listAnimeData.media.id} episode={episode} />
+                  )}
                   {option.value === current && <FontAwesomeIcon className="check" icon={faCheck} />}
                 </button>
               ))}
@@ -288,6 +318,12 @@ export const AudioSelect: React.FC<{ listAnimeData: ListAnimeData }> = ({
 }) => {
   const counts = useEpisodeCounts(listAnimeData.media);
   const [dubbed, setDubbed] = useState<boolean>(store.get('dubbed') as boolean);
+  // changed in the player
+  useEffect(() => {
+    const refresh = () => setDubbed(store.get('dubbed') as boolean);
+    window.addEventListener(PLAY_CHOICE_EVENT, refresh);
+    return () => window.removeEventListener(PLAY_CHOICE_EVENT, refresh);
+  }, []);
   const [open, setOpen] = useState<boolean>(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useTopLayer(open, ref, { gap: 8 });
@@ -306,6 +342,7 @@ export const AudioSelect: React.FC<{ listAnimeData: ListAnimeData }> = ({
   const choose = (value: boolean) => {
     store.set('dubbed', value);
     setDubbed(value);
+    window.dispatchEvent(new Event(PLAY_CHOICE_EVENT));
     setOpen(false);
   };
 
@@ -731,6 +768,7 @@ export const AnimeModalWatchButtons: React.FC<{
   );
 
   // const progress = getProgress(listAnimeData.media);
+  const counts = useEpisodeCounts(listAnimeData.media);
   const episodes = getEpisodes(listAnimeData.media);
   const availableEpisodes = getAvailableEpisodes(listAnimeData.media);
   const timeUntilAiring = getTimeUntilAiring(listAnimeData.media);
@@ -814,6 +852,12 @@ export const AnimeModalWatchButtons: React.FC<{
           progress && availableEpisodes && progress < availableEpisodes ? progress + 1 : 1
         }
       />
+      <DownloadButton
+        media={listAnimeData.media}
+        episode={progress && availableEpisodes && progress < availableEpisodes ? progress + 1 : 1}
+        released={availableEpisodes ?? 0}
+        dubs={counts?.dub}
+      />
 
       <ListStatusButton
         media={listAnimeData.media}
@@ -832,6 +876,12 @@ export const AnimeModalWatchButtons: React.FC<{
       />
       <AudioSelect listAnimeData={listAnimeData} />
       <SourceSelect listAnimeData={listAnimeData} episode={1} />
+      <DownloadButton
+        media={listAnimeData.media}
+        episode={1}
+        released={availableEpisodes ?? 0}
+        dubs={counts?.dub}
+      />
       <ListStatusButton
         media={listAnimeData.media}
         status={listStatus}

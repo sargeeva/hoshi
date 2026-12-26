@@ -1,4 +1,5 @@
 import { isStartPaused } from '../../../modules/playerSession';
+import SeekPreview from './SeekPreview';
 import VolumeControl from './VolumeControl';
 import Store from 'electron-store';
 import { useEffect, useRef, useState } from 'react';
@@ -6,6 +7,7 @@ import { formatTime } from '../../../modules/utils';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { ButtonMain } from '../Buttons';
 import { SkipEvent } from '../../../types/aniskipTypes';
+import { IVideo } from '../../../types/streamTypes';
 const STORE = new Store();
 
 interface BottomControlsProps {
@@ -15,6 +17,8 @@ interface BottomControlsProps {
   duration?: number;
   buffered?: TimeRanges;
   skipEvents?: SkipEvent[];
+  /** what is on, for the pictures above the bar */
+  playing: { video: IVideo; torrent: boolean } | null;
   playVideo: () => void;
   pauseVideo: () => void;
   onClick?: (event: any) => void;
@@ -28,6 +32,7 @@ const BottomControls: React.FC<BottomControlsProps> = ({
   duration,
   buffered,
   skipEvents,
+  playing,
   playVideo,
   pauseVideo,
   onClick,
@@ -212,6 +217,14 @@ const BottomControls: React.FC<BottomControlsProps> = ({
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
       >
+        <SeekPreview
+          playing={playing}
+          duration={duration}
+          // a finger only counts while it drags (a tap leaves "hover" behind)
+          active={isDragging || (isHovering && (process as any).platform !== 'android')}
+          time={hoverTime}
+          offset={hoverOffset}
+        />
         <div className="progress-area">
           <div
             className="video-buffered-bar"

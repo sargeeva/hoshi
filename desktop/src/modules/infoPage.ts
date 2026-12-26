@@ -1,12 +1,13 @@
-// How an anime opens: as a card over the tab, or as a page of its own that
-// fills the window beside / above the navigation (PC, Settings > Appearance;
-// on a phone the card already fills the screen).
+// How an anime opens: as a page of its own that fills the window beside / above
+// the navigation, or as a pop-up over the tab (PC, Settings > Appearance; on a
+// phone the pop-up already fills the screen).
 import Store from 'electron-store';
 
 const STORE = new Store();
 const FULL_KEY = 'info_page_full';
 
-export const isInfoPageFull = (): boolean => STORE.get(FULL_KEY, false) === true;
+export const isInfoPageFull = (): boolean =>
+  (process as any).platform !== 'android' && STORE.get(FULL_KEY, true) !== false;
 export const setInfoPageFull = (full: boolean) => STORE.set(FULL_KEY, full);
 
 /** closes every open info page (they can be stacked: a related show opens on top) */

@@ -74,7 +74,34 @@
   display: block;
 }
 
+.seek-preview {
+  position: absolute;
+  bottom: calc(100% + 40px);
+  width: 240px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 8px 24px rgba(0, 0, 0, 0.6);
+  background: #000;
+  pointer-events: none;
+}
+
+.seek-preview:empty {
+  visibility: hidden;
+}
+
+.seek-preview canvas {
+  display: block;
+  width: 100%;
+  transition: opacity 0.15s;
+}
+
+.seek-preview.waiting canvas {
+  opacity: 0.35;
+}
+
 .video-timeline {
+  position: relative;
   display: flex;
   align-items: center;
   height: 20px;

@@ -12,6 +12,7 @@ import {
   searchInProvider as searchInProviderApi,
 } from '../../../modules/providers/api';
 import { ListAnimeData } from '../../../types/anilistAPITypes';
+import { PLAY_CHOICE_EVENT } from '../Downloads';
 import { getGroupedSourceOptions, getSourceOptions, Provider } from '../../tabs/Tab4';
 import { ModalPage, ModalPageShadow, ModalPageSizeableContent } from './Modal';
 import {
@@ -48,6 +49,7 @@ const AutomaticProviderSearchModal: React.FC<{
 
   const handleLanguageChange = (value: any) => {
     STORE.set('source_flag', value);
+    window.dispatchEvent(new Event(PLAY_CHOICE_EVENT));
     setSelectedLanguage(value);
     setResults([]);
     startAutomaticMatch(value);

@@ -1,5 +1,7 @@
 import axios from 'axios';
 import Store from 'electron-store';
+
+import { isLocalOn, LOCAL_FLAG } from '../downloadSettings';
 import {
   UnifiedMediaResult,
   UnifiedSources,
@@ -67,10 +69,14 @@ export const TORRENT_SOURCE: CustomSource = {
 };
 const isTorrentOn = () => STORE.get('torrent_enabled', false) === true;
 
+/** downloaded episodes (Settings > Experiments), once there are any. See ./local.ts */
+const LOCAL_SOURCE: CustomSource = { ...TORRENT_SOURCE, id: 'local', name: 'Local', kind: 'local' };
+
 /** the source config for a source_flag value (from a source list, or user-added) */
 export const resolveSource = (value: string | null | undefined): CustomSource | null => {
   if (!value) return null;
   if (value === TORRENT_SOURCE_FLAG) return isTorrentOn() ? TORRENT_SOURCE : null;
+  if (value === LOCAL_FLAG) return isLocalOn() ? LOCAL_SOURCE : null;
   if (isCustomProvider(value)) return getCustomSource(value);
   return getListedSources()[value] ?? null;
 };
@@ -273,6 +279,8 @@ export interface NormalizedSources {
     server?: string;
     /** this stream's own subtitles, when the API gives them per stream */
     subtitles?: { url: string; lang: string }[];
+    /** WebVTT with pictures for the seek bar */
+    thumbnails?: string;
   }[];
   subtitles: { url: string; lang: string }[];
   headers?: Record<string, string>;
@@ -332,6 +340,12 @@ const normalizeSources = (
     .filter(Boolean) as NormalizedSources['sources'];
   if (sources.length === 0) return null;
 
+  const findThumbnails = (trackList: any): string | undefined => {
+    if (!Array.isArray(trackList)) return undefined;
+    const track = trackList.find((t) => t && /thumbnail/i.test(`${t.kind ?? ''} ${t.lang ?? ''} ${t.label ?? ''}`));
+    const url = resolveUrl(String(track?.url ?? track?.file ?? ''), baseUrl);
+    return track && looksLikeUrl(url) ? url : undefined;
+  };
   const toTracks = (trackList: any[]) =>
     trackList
       .filter(
@@ -350,12 +364,17 @@ const normalizeSources = (
   sources.forEach((source, i) => {
     const item = list.find((x) => x && (x.url ?? x.file ?? x.src) && resolveUrl(String(x.url ?? x.file ?? x.src).trim(), baseUrl) === source.url) ?? list[i];
     if (Array.isArray(item?.subtitles)) source.subtitles = toTracks(item.subtitles);
+    source.thumbnails = findThumbnails(item?.subtitles) ?? findThumbnails(item?.tracks);
   });
   const shared: any[] =
     (Array.isArray(data.subtitles) && data.subtitles) ||
     (Array.isArray(data.tracks) && data.tracks) ||
     (Array.isArray(data.captions) && data.captions) ||
     [];
+  [data.subtitles, data.tracks, data.captions].forEach((tracks) => {
+    // (not when every stream could be another cut)
+    if (sources.length === 1) sources[0].thumbnails ??= findThumbnails(tracks);
+  });
   const subtitles = shared.length ? toTracks(shared) : sources[0].subtitles ?? [];
 
   return {
@@ -532,6 +551,7 @@ const toPlayerSources = (found: NormalizedSources): UnifiedSources =>
       url: s.url,
       isM3U8: s.isM3U8,
       quality: s.quality,
+      thumbnails: s.thumbnails,
     })),
     subtitles: found.subtitles,
     headers: found.headers,
@@ -548,11 +568,12 @@ export const isEmbedNativeEnabled = () => STORE.get(EMBED_NATIVE_KEY, true) !== 
  * Hybrid   - an embed whose stream is pulled into Hoshi's player
  * Embedded - the site's own player in a frame
  */
-export type SourceCategory = 'native' | 'hybrid' | 'embed' | 'torrent';
+export type SourceCategory = 'native' | 'hybrid' | 'embed' | 'torrent' | 'local';
 export const getSourceCategory = (flag: string | null | undefined): SourceCategory | null => {
   const source = resolveSource(flag);
   if (!source) return null;
   if (source.kind === 'torrent') return 'torrent';
+  if (source.kind === 'local') return 'local';
   const hybridOn = isEmbedNativeEnabled();
   if (isCustomProvider(flag)) {
     if (hybridOn && source.kind === 'embed') return 'hybrid';
@@ -582,9 +603,10 @@ export const ensureChosenSource = () => {
     ...getSourceFlags('embed'),
     // only torrents: those
     ...(isTorrentOn() ? [TORRENT_SOURCE_FLAG] : []),
+    ...(isLocalOn() ? [LOCAL_FLAG] : []),
   ][0];
   // nothing to play from yet: the choice stays, for when its list is added
-  const waiting = chosen && chosen !== TORRENT_SOURCE_FLAG && !isCustomProvider(chosen);
+  const waiting = chosen && ![TORRENT_SOURCE_FLAG, LOCAL_FLAG].includes(chosen) && !isCustomProvider(chosen);
   if (waiting && !first && !getSourceLists().length) return;
   STORE.set('source_flag', first ?? '');
 };

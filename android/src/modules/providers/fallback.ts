@@ -27,6 +27,8 @@ export const fallbackOrder = (flag: string): string[] => {
   const category = getSourceCategory(flag);
   const native = getSourceFlags('native');
   const hybrid = getSourceFlags('hybrid');
+  // not downloaded: any of the others
+  if (category === 'local') return [...native, ...hybrid];
   // embeds can't be checked; torrents are only used when picked
   if (category !== 'native' && category !== 'hybrid') return [];
   const same = category === 'hybrid' ? hybrid : native;
@@ -41,12 +43,12 @@ export const matchIn = async (
   flag: string,
   listAnimeData: ListAnimeData,
   episode: number,
+  dubbed: boolean = STORE.get('dubbed') as boolean,
 ): Promise<string | null> => {
   const anilistId = listAnimeData.media.id!;
-  const dubbed = STORE.get('dubbed') as boolean;
   const cached = getProviderSearchMatch(anilistId, flag as any, dubbed);
   if (cached?.id) return String(cached.id);
-  const match = await searchAutomaticMatchInProvider(listAnimeData, episode, flag);
+  const match = await searchAutomaticMatchInProvider(listAnimeData, episode, flag, dubbed);
   if (!match?.id) return null;
   setProviderSearchMatch(anilistId, flag as any, dubbed, match);
   return String(match.id);
@@ -64,6 +66,8 @@ const healthKey = (anilistId: number, episode: number, flag: string) =>
 
 /** true / false once checked (or played) recently, undefined otherwise */
 export const getSourceHealth = (anilistId: number, episode: number, flag: string) => {
+  // (a download can finish any moment)
+  if (getSourceCategory(flag) === 'local') return undefined;
   const entry = health.get(healthKey(anilistId, episode, flag));
   return entry && Date.now() - entry.at < HEALTH_TTL ? entry.ok : undefined;
 };

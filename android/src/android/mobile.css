@@ -834,3 +834,38 @@ html.floating .embed-player .embed-frame {
   height: 100%;
   min-height: 0;
 }
+
+/* ---------- banners on Discover: the desktop height filled half the screen ---------- */
+body.android .slideshow-container {
+  height: 341px;
+}
+
+body.android .slide,
+body.android .slideshow-wrapper img {
+  height: 300px;
+}
+
+body.android .slideshow-container .anime-title {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+body.android .slideshow-container .anime-description {
+  -webkit-line-clamp: 2;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.android .slideshow-container {
+    height: 271px;
+  }
+
+  body.android .slide,
+  body.android .slideshow-wrapper img {
+    height: 230px;
+  }
+}
+
+body.android .seek-preview {
+  bottom: calc(100% + 34px);
+  width: clamp(140px, 24vw, 200px);
+}
