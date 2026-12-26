@@ -1,6 +1,6 @@
 # Hoshi
 
-An anime app for Windows and Android: browse, keep your list, and watch with your own player settings. Your list, history and settings can sync between the PC and the phone.
+An anime app for Windows, Linux and Android: browse, keep your list, and watch with your own player settings. Your list, history and settings can sync between the PC and the phone.
 
 ![Hoshi](docs/screenshot.jpg)
 
@@ -9,6 +9,7 @@ An anime app for Windows and Android: browse, keep your list, and watch with you
 Get the newest version from [Releases](https://github.com/sargeeva/hoshi/releases/latest):
 
 - **Windows:** `win-hoshi-<version>.exe`. The installer isn't signed, so Windows may ask before running it.
+- **Linux** (64-bit, new: please [report problems](https://github.com/sargeeva/hoshi/issues)): `linux-hoshi-<version>.AppImage` runs on most systems, once you allow it to run as a program. `linux-hoshi-<version>.deb` is for Ubuntu, Debian and Mint. Frame generation, RTX Video, the HDR filter and the choice of sound output are only on Windows.
 - **Android** (64-bit ARM): `Hoshi-Android.apk`
 
 Hoshi looks for new versions by itself and asks before it installs anything. You can turn that off in Settings > General.
@@ -50,7 +51,9 @@ npm install
 npm run package:win
 ```
 
-`desktop/` is the Windows app (Electron), `android/` the phone app (Capacitor). Most of `src/` is the same in both.
+The Linux app has to be built on Linux; [`linux.yml`](.github/workflows/linux.yml) has the steps.
+
+`desktop/` is the Windows and Linux app (Electron), `android/` the phone app (Capacitor). Most of `src/` is the same in both.
 
 ## Credits and license
 
