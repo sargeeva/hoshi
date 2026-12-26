@@ -23,7 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+      # The compiled modules come ready-made and fit any Electron version; the
+      # usual install would look for ones made for this version and fail.
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          cd release/app
+          npm ci --ignore-scripts
+          npm rebuild node-datachannel
+          file node_modules/node-datachannel/build/Release/node_datachannel.node | grep ELF
+          npm run link-modules
       # goes inside the app, for "Get the Android app"
       - name: Get the Android app of the newest release
         run: |
@@ -31,7 +40,10 @@ jobs:
           gh release download -R "$GITHUB_REPOSITORY" -p Hoshi-Android.apk -O ../android/android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: npm run package:linux
+      - name: Build
+        run: |
+          npm run build
+          npx electron-builder build --linux --publish never -c.npmRebuild=false
       - name: Install the .deb and what the test needs
         run: |
           sudo apt-get update
