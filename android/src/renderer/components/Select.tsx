@@ -13,6 +13,8 @@ interface Option {
   value: Value;
   /** a group title in the list (not selectable) */
   header?: boolean;
+  /** a header: its group goes under the previous one instead of beside it */
+  below?: boolean;
 }
 
 /** splits a list with header options into columns: [{ header, items }] */
@@ -26,6 +28,16 @@ export const groupOptions = <T extends { header?: boolean }>(options: T[]) => {
     }
   });
   return groups;
+};
+
+/** the groups per column: one each, and the ones marked "below" under the one before */
+export const groupColumns = <T extends { header?: boolean; below?: boolean }>(options: T[]) => {
+  const columns: ReturnType<typeof groupOptions<T>>[] = [];
+  groupOptions(options).forEach((group) => {
+    if (group.header?.below && columns.length) columns[columns.length - 1].push(group);
+    else columns.push([group]);
+  });
+  return columns;
 };
 
 interface SelectProps {
@@ -132,23 +144,27 @@ export const Select: React.FC<SelectProps> = ({
       {/* grouped lists (sources): one column per group, side by side */}
       {isOpen && grouped && (
         <div className="options-group columns" ref={listRef}>
-          {groupOptions(options).map((group, index) => (
-            <div className="option-column" key={group.header?.value ?? index}>
-              {group.header && (
-                <div
-                  className="option-header"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  {group.header.label}
-                </div>
-              )}
-              {group.items.map((option) => (
-                <div
-                  key={option.value}
-                  className={`option ${selectedValue === option.value ? 'active' : ''}`}
-                  onClick={() => handleSelect(option)}
-                >
-                  {option.label}
+          {groupColumns(options).map((groups) => (
+            <div className="option-column" key={groups[0].header?.value ?? ''}>
+              {groups.map((group) => (
+                <div className="option-group" key={group.header?.value ?? ''}>
+                  {group.header && (
+                    <div
+                      className="option-header"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {group.header.label}
+                    </div>
+                  )}
+                  {group.items.map((option) => (
+                    <div
+                      key={option.value}
+                      className={`option ${selectedValue === option.value ? 'active' : ''}`}
+                      onClick={() => handleSelect(option)}
+                    >
+                      {option.label}
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>

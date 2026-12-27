@@ -109,6 +109,7 @@ import {
   getSourceCategory,
 } from '../../modules/providers/custom';
 import { isLocalOn, LOCAL_FLAG } from '../../modules/downloadSettings';
+import { isIntroFinderOn, setIntroFinderOn } from '../../modules/introFinder';
 import { DEFAULT_REDIRECT_URI, getClientData, setClientData } from '../../modules/anilistClient';
 import {
   CheckboxElement,
@@ -251,7 +252,7 @@ export const getGroupedSourceOptions = (): Option[] => {
       : []),
     ...(isLocalOn()
       ? [
-          { value: '__header_local', label: 'Downloaded', header: true },
+          { value: '__header_local', label: 'Downloaded', header: true, below: isTorrentEnabled() },
           { value: LOCAL_FLAG, label: 'Local' },
         ]
       : []),
@@ -2114,6 +2115,7 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
   const [autoplayNext, setAutoplayNext] = useState<boolean>(STORE.get('autoplay_next') as boolean);
   const [embedNative, setEmbedNative] = useState<boolean>(isEmbedNativeEnabled());
   const [autoFallback, setAutoFallback] = useState<boolean>(isAutoFallbackEnabled());
+  const [introFinder, setIntroFinder] = useState<boolean>(isIntroFinderOn);
   const [autoSkipIntro, setAutoSkipIntro] = useState<boolean>(
     STORE.get(AUTO_SKIP_INTRO_KEY) === true,
   );
@@ -2558,12 +2560,26 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
       about: 'New things that may still change',
       icon: faFlask,
       content: () => (
-        <DownloadsSettings
-          onSourcesChange={() => {
-            setSourceOptions(getGroupedSourceOptions());
-            setSelectedLanguage(STORE.get('source_flag') as string);
-          }}
-        />
+        <>
+          <DownloadsSettings
+            onSourcesChange={() => {
+              setSourceOptions(getGroupedSourceOptions());
+              setSelectedLanguage(STORE.get('source_flag') as string);
+            }}
+          />
+          <Group title="Intros and outros">
+            <CheckboxElement
+              label="Find missing intros and outros"
+              hint="When nobody has timed them, Hoshi listens for the song this episode shares with the next one. You get the Skip button; these are never skipped automatically. This downloads some extra: usually 20 to 90 MB per episode, and twice that for a show's first one. Doesn't work with torrents or embedded players."
+              keywords="skip opening ending detect sound audio"
+              checked={introFinder}
+              onChange={() => {
+                setIntroFinderOn(!introFinder);
+                setIntroFinder(!introFinder);
+              }}
+            />
+          </Group>
+        </>
       ),
     },
     {

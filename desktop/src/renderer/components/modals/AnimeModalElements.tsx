@@ -59,7 +59,7 @@ import { ListStatusButton } from '../ListStatusMenu';
 import { DOWNLOADS_EVENT, isDownloaded } from '../../../modules/downloads';
 import { getRating, setRating } from '../../../modules/ratings';
 import { getGroupedSourceOptions, getSourceOptions } from '../../tabs/Tab4';
-import { groupOptions } from '../Select';
+import { groupColumns } from '../Select';
 import { useTopLayer } from '../useTopLayer';
 import { checkNativeSources, getSourceHealth } from '../../../modules/providers/fallback';
 import { getSourceCategory } from '../../../modules/providers/custom';
@@ -260,46 +260,50 @@ export const SourceSelect: React.FC<{
           ref={menuRef}
           onClick={(event) => event.stopPropagation()}
         >
-          {groupOptions(options).map((group, index) => (
-            <div className="source-column" key={group.header?.value ?? index}>
-              {group.header && <div className="menu-header">{group.header.label}</div>}
-              {group.items.map((option) => (
-                <button
-                  key={option.value}
-                  className={option.value === current ? 'active' : ''}
-                  onClick={() => {
-                    store.set('source_flag', option.value);
-                    window.dispatchEvent(new Event(PLAY_CHOICE_EVENT));
-                    setCurrent(option.value);
-                    setOpen(false);
-                  }}
-                >
-                  <span>{option.label}</span>
-                  {getSourceCategory(option.value) === 'native' && episode && (
-                    <span
-                      className={`source-health ${
-                        health[option.value] === undefined
-                          ? 'checking'
-                          : health[option.value]
-                            ? 'ok'
-                            : 'bad'
-                      }`}
-                      title={
-                        health[option.value] === undefined
-                          ? `Checking episode ${episode}...`
-                          : health[option.value]
-                            ? `Has episode ${episode}`
-                            : `No stream for episode ${episode}`
-                      }
+          {groupColumns(options).map((groups) => (
+            <div className="source-column" key={groups[0].header?.value ?? ''}>
+              {groups.map((group) => (
+                <div className="option-group" key={group.header?.value ?? ''}>
+                  {group.header && <div className="menu-header">{group.header.label}</div>}
+                  {group.items.map((option) => (
+                    <button
+                      key={option.value}
+                      className={option.value === current ? 'active' : ''}
+                      onClick={() => {
+                        store.set('source_flag', option.value);
+                        window.dispatchEvent(new Event(PLAY_CHOICE_EVENT));
+                        setCurrent(option.value);
+                        setOpen(false);
+                      }}
                     >
-                      {health[option.value] === undefined ? '…' : health[option.value] ? '✓' : '✗'}
-                    </span>
-                  )}
-                  {getSourceCategory(option.value) === 'local' && episode && listAnimeData?.media.id && (
-                    <LocalMark animeId={listAnimeData.media.id} episode={episode} />
-                  )}
-                  {option.value === current && <FontAwesomeIcon className="check" icon={faCheck} />}
-                </button>
+                      <span>{option.label}</span>
+                      {getSourceCategory(option.value) === 'native' && episode && (
+                        <span
+                          className={`source-health ${
+                            health[option.value] === undefined
+                              ? 'checking'
+                              : health[option.value]
+                                ? 'ok'
+                                : 'bad'
+                          }`}
+                          title={
+                            health[option.value] === undefined
+                              ? `Checking episode ${episode}...`
+                              : health[option.value]
+                                ? `Has episode ${episode}`
+                                : `No stream for episode ${episode}`
+                          }
+                        >
+                          {health[option.value] === undefined ? '…' : health[option.value] ? '✓' : '✗'}
+                        </span>
+                      )}
+                      {getSourceCategory(option.value) === 'local' && episode && listAnimeData?.media.id && (
+                        <LocalMark animeId={listAnimeData.media.id} episode={episode} />
+                      )}
+                      {option.value === current && <FontAwesomeIcon className="check" icon={faCheck} />}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           ))}

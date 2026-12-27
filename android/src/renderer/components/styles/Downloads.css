@@ -68,6 +68,43 @@
   color: var(--color-important);
 }
 
+/* a count followed by the arrow */
+.list-status-menu .download-count + .download-go {
+  margin-left: 0;
+}
+
+.download-language-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 18px 18px;
+}
+
+.download-language-chips button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--color-3);
+  color: var(--font-2);
+  font-family: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.download-language-chips button:hover,
+.download-language-chips button.active {
+  color: var(--font-1);
+}
+
+.download-language-chips button.active {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--color-important);
+}
+
 /* on an episode */
 .episode-entry .episode-download {
   position: absolute;
@@ -172,5 +209,10 @@
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+/* picking one again takes it out */
+.list-status-menu .download-languages button.active {
   cursor: pointer;
 }

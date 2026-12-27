@@ -8,7 +8,7 @@ import { getSourceCategory } from '../../../modules/providers/custom';
 import { checkNativeSources, getSourceHealth } from '../../../modules/providers/fallback';
 import { ListAnimeData } from '../../../types/anilistAPITypes';
 import { getGroupedSourceOptions } from '../../tabs/Tab4';
-import { groupOptions } from '../Select';
+import { groupColumns } from '../Select';
 
 /** "Choose a source" popup in the player (B): plays this episode from another one */
 const SourcePicker: React.FC<{
@@ -74,18 +74,22 @@ const SourcePicker: React.FC<{
           </div>
         )}
         <div className="source-picker-groups">
-          {groupOptions(options).map((group, index) => (
-            <div key={group.header?.value ?? index}>
-              {group.header && <h3>{group.header.label}</h3>}
-              {group.items.map((option) => (
-                <button
-                  key={option.value}
-                  className={option.value === current ? 'active' : ''}
-                  onClick={() => onPick(option.value)}
-                >
-                  <span>{option.label}</span>
-                  {option.value === current ? <small>Playing</small> : mark(option.value)}
-                </button>
+          {groupColumns(options).map((groups) => (
+            <div key={groups[0].header?.value ?? ''}>
+              {groups.map((group) => (
+                <div className="option-group" key={group.header?.value ?? ''}>
+                  {group.header && <h3>{group.header.label}</h3>}
+                  {group.items.map((option) => (
+                    <button
+                      key={option.value}
+                      className={option.value === current ? 'active' : ''}
+                      onClick={() => onPick(option.value)}
+                    >
+                      <span>{option.label}</span>
+                      {option.value === current ? <small>Playing</small> : mark(option.value)}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           ))}

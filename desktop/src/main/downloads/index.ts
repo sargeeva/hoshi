@@ -5,7 +5,7 @@ import http from 'http';
 import path from 'path';
 
 import { openUrl } from '../webRequest';
-import { Cancelled, isDiskProblem, saveVideo } from './save';
+import { Cancelled, isDiskProblem, saveVideo, Useless } from './save';
 
 /**
  * Downloads (Settings > Experiments). The page finds the stream and decides
@@ -31,12 +31,16 @@ export interface DownloadedAnime {
   folder: string;
   episodes: DownloadedEpisode[];
 }
-interface SaveRequest {
+interface EpisodeRequest {
   id: string;
   root: string;
   anime: { id: number; title: string };
   episode: number;
   dubbed: boolean;
+}
+interface SaveRequest extends EpisodeRequest {
+  /** the source it's from: each keeps its own pieces */
+  source: string;
   maxHeight: number;
   stream: { url: string; isM3U8: boolean; xorSegments?: boolean };
   subtitles: { lang: string; vtt: string }[];
@@ -45,6 +49,9 @@ interface SaveRequest {
 const INFO = 'hoshi.json';
 const SUBTITLES = 'Subtitles';
 const running = new Map<string, { abort: AbortController; ended: Promise<void> }>();
+
+/** being cleaned up after a cancel */
+const leaving = new Map<string, Promise<void>>();
 
 const defaultRoot = () => path.join(app.getPath('videos'), 'Hoshi');
 
@@ -115,6 +122,13 @@ const folderFor = async (root: string, anime: { id: number; title: string }, dub
   return info && info.id !== anime.id ? path.join(root, `${safeName(anime.title)} (${anime.id}) ${kind}`) : folder;
 };
 
+const nameOf = ({ episode, dubbed }: EpisodeRequest) =>
+  `Episode ${String(episode).padStart(2, '0')} [${dubbed ? 'Dub' : 'Sub'}]`;
+/** what there is of an unfinished episode, a folder per source */
+const partsOf = (folder: string, request: EpisodeRequest) => path.join(folder, `.part ${nameOf(request)}`);
+const remove = (folder: string) =>
+  fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+
 const runRepack = (from: string, to: string, signal: AbortSignal): Promise<{ seconds: number }> => {
   const worker = path.join(__dirname, 'repackWorker.js');
   // (a development run has no bundle of its own for it)
@@ -139,6 +153,7 @@ const runRepack = (from: string, to: string, signal: AbortSignal): Promise<{ sec
 const explain = (error: any) => {
   if (error?.code === 'ENOSPC') return 'The disk is full';
   if (isDiskProblem(error)) return "Hoshi can't write to the download folder";
+  if (/^net::ERR_/.test(error?.message ?? '')) return 'The connection was lost';
   return String(error?.message ?? error);
 };
 
@@ -160,8 +175,8 @@ export const initDownloads = (
     await fs.promises.mkdir(root, { recursive: true });
     const folder = await folderFor(root, request.anime, request.dubbed);
     await fs.promises.mkdir(folder, { recursive: true });
-    const kind = request.dubbed ? 'Dub' : 'Sub';
-    const name = `Episode ${String(request.episode).padStart(2, '0')} [${kind}]`;
+    const name = nameOf(request);
+    const parts = partsOf(folder, request);
     let last = 0;
     const { url, isM3U8, xorSegments } = request.stream;
     const file = await saveVideo({
@@ -171,7 +186,7 @@ export const initDownloads = (
       wantDub: request.dubbed,
       maxHeight: request.maxHeight,
       file: path.join(folder, name),
-      temp: path.join(folder, `.part ${name}`),
+      temp: path.join(parts, crypto.createHash('sha1').update(request.source).digest('hex').slice(0, 12)),
       // the same headers the player's requests get; pieces can be on hosts
       // nobody has seen yet, those get the playlist's
       open: (target, headers) => openUrl(target, { ...(headersFor(target) ?? headersFor(url) ?? {}), ...headers }),
@@ -184,6 +199,7 @@ export const initDownloads = (
         if (window && !window.isDestroyed()) window.webContents.send('download-progress', { id: request.id, done, bytes });
       },
     });
+    await remove(parts);
     const subtitles: { lang: string; file: string }[] = [];
     if (request.subtitles.length) await fs.promises.mkdir(path.join(folder, SUBTITLES), { recursive: true });
     for (const { lang, vtt } of request.subtitles) {
@@ -208,6 +224,7 @@ export const initDownloads = (
     const before = running.get(request.id);
     before?.abort.abort();
     await before?.ended;
+    await leaving.get(request.id);
     const abort = new AbortController();
     let end = () => {};
     const ended = new Promise<void>((resolve) => {
@@ -225,6 +242,8 @@ export const initDownloads = (
         cancelled: abort.signal.aborted,
         // another source wouldn't help
         final: isDiskProblem(error),
+        // nothing of it was kept
+        useless: error instanceof Useless,
         error: explain(error),
       };
     } finally {
@@ -233,7 +252,22 @@ export const initDownloads = (
       keepAwake();
     }
   });
-  ipcMain.handle('download-cancel', (_event, id: string) => running.get(id)?.abort.abort());
+  // taken off the list: what there is of them goes too
+  ipcMain.handle('download-cancel', async (_event, requests: EpisodeRequest[]) => {
+    await Promise.all(
+      requests.map(async (request) => {
+        const active = running.get(request.id);
+        active?.abort.abort();
+        const clean = (async () => {
+          await active?.ended;
+          await remove(partsOf(await folderFor(path.resolve(request.root), request.anime, request.dubbed), request));
+        })().catch(() => {});
+        leaving.set(request.id, clean);
+        await clean;
+        if (leaving.get(request.id) === clean) leaving.delete(request.id);
+      }),
+    );
+  });
   ipcMain.handle('downloads-default-folder', () => defaultRoot());
   ipcMain.handle('downloads-list', (_event, root: string) => list(path.resolve(root)));
   ipcMain.handle('downloads-pick-folder', async (event, current: string) => {

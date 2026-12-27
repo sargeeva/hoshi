@@ -133,13 +133,20 @@
   border-top: none;
 }
 
-/* narrow window: back to one list */
+/* a group under another one in the same column (Downloaded under Torrent) */
+.option-column .option-group + .option-group {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* phone: no room for columns, one list */
 @media (max-width: 760px) {
-  .custom-select .options-group.columns {
+  body.android .custom-select .options-group.columns {
     flex-direction: column;
     align-items: stretch;
   }
-  .custom-select .option-column + .option-column {
+  body.android .custom-select .option-column + .option-column {
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
   }

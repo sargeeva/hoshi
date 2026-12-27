@@ -15,6 +15,8 @@ export interface Option {
   label: string;
   value: any;
   header?: boolean;
+  /** a header: its group goes under the previous one (see groupColumns) */
+  below?: boolean;
 }
 
 /**

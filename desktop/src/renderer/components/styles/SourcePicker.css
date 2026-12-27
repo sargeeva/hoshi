@@ -1,6 +1,6 @@
 /* "Choose a source" popup in the player (player/SourcePicker.tsx) */
 .torrent-picker.source-picker {
-  width: min(640px, 100%);
+  width: min(800px, 100%);
 }
 
 .source-picker-groups {
@@ -8,6 +8,13 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 16px;
   overflow-y: auto;
+}
+
+/* Downloaded, under Torrent */
+.source-picker .option-group + .option-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .source-picker h3 {

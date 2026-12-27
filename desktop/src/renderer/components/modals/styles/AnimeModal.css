@@ -694,17 +694,30 @@
   border-top: none;
 }
 
+.anime-page .source-columns .option-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Downloaded, under Torrent */
+.anime-page .source-columns .option-group + .option-group {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 /* the Sub/Dub icon colours (first/second button) don't apply here */
 .anime-page .source-columns .source-column button > svg:first-child {
   color: inherit;
 }
 
+/* phone: no room for columns, one list */
 @media (max-width: 760px) {
-  .anime-page .source-select .audio-select-menu.source-columns {
+  body.android .anime-page .source-select .audio-select-menu.source-columns {
     flex-direction: column;
     align-items: stretch;
   }
-  .anime-page .source-columns .source-column + .source-column {
+  body.android .anime-page .source-columns .source-column + .source-column {
     margin-left: 0;
     padding-left: 0;
     border-left: none;

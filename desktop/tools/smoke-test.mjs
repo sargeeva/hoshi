@@ -85,7 +85,7 @@ try {
   await shot('settings');
 
   const folder = path.join(work, 'downloads');
-  const saved = await run(`return ipcRenderer.invoke('download-save',{id:'x',root:${JSON.stringify(folder)},anime:{id:1,title:'Test: Show?'},episode:1,dubbed:false,maxHeight:0,stream:{url:'${base}/v.m3u8',isM3U8:true},subtitles:[]})`);
+  const saved = await run(`return ipcRenderer.invoke('download-save',{id:'x',source: 'smoke', root:${JSON.stringify(folder)},anime:{id:1,title:'Test: Show?'},episode:1,dubbed:false,maxHeight:0,stream:{url:'${base}/v.m3u8',isM3U8:true},subtitles:[]})`);
   check('a download is saved', saved?.ok === true, JSON.stringify(saved));
   const played = await run(`const f=await ipcRenderer.invoke('download-play',${JSON.stringify(folder)},1,1,false);const v=document.createElement('video');v.muted=true;v.src=f.url;document.body.append(v);await v.play();await wait(1200);const t=v.currentTime;v.currentTime=20;await wait(1200);const r={t,seek:v.currentTime,d:v.duration,h:v.videoHeight};v.remove();return r`);
   check('it plays (H.264, AAC) and seeks', played?.t > 0.5 && played?.seek > 20 && played?.h === 360, JSON.stringify(played));

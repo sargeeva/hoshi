@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 
 import { ListAnimeData } from '../types/anilistAPITypes';
 import { getDownloadFolder, getDownloadQuality, isDownloadsOn, setAnyDownloads } from './downloadSettings';
+import { getDownloadSubtitles, SubtitleChoice, subtitleLanguage } from './downloadSubtitles';
 import { logError, withTimeout } from './errorLog';
 import { getSourceFromProvider } from './providers/api';
 import { ensureChosenSource, getSourceCategory, getSourceFlags, getSourceName } from './providers/custom';
@@ -26,10 +27,18 @@ export interface DownloadItem {
   title: string;
   episode: number;
   dubbed: boolean;
+  /** as chosen when it was added */
+  subtitles?: SubtitleChoice;
   state: 'waiting' | 'finding' | 'downloading' | 'failed';
+  /** the one it's downloading from */
+  source?: string;
   /** 0..1 */
   done: number;
   bytes: number;
+  /** how much of it each source left on the disk, 0..1 */
+  kept?: Record<string, number>;
+  /** the folder that's in */
+  root?: string;
   error?: string;
 }
 export interface DownloadedAnime {
@@ -54,8 +63,8 @@ const announce = () => window.dispatchEvent(new Event(DOWNLOADS_EVENT));
 const save = () =>
   STORE.set(
     QUEUE_KEY,
-    queue.map(({ id, media, title, episode, dubbed, state, error }) => ({
-      id, media, title, episode, dubbed, error: error ?? null, state: state === 'failed' ? 'failed' : 'waiting',
+    queue.map(({ id, media, title, episode, dubbed, subtitles, state, error, kept, root }) => ({
+      id, media, title, episode, dubbed, subtitles, kept, root, error: error ?? null, state: state === 'failed' ? 'failed' : 'waiting',
     })),
   );
 
@@ -79,6 +88,26 @@ export const refreshDownloads = async () => {
   announce();
 };
 
+/** how much of an unfinished one is on the disk already */
+export const keptOf = (item: DownloadItem) => Math.max(0, ...Object.values(item.kept ?? {}));
+export const isOffline = () => !navigator.onLine;
+/** the internet is gone: it goes on by itself later */
+class Offline extends Error {}
+
+const discard = (items: DownloadItem[], fallbackRoot: string) =>
+  ipc()
+    .invoke(
+      'download-cancel',
+      items.map((item) => ({
+        id: item.id,
+        root: item.root ?? fallbackRoot,
+        anime: { id: item.media.id, title: item.title },
+        episode: item.episode,
+        dubbed: item.dubbed,
+      })),
+    )
+    .catch((error: any) => logError('Removing an unfinished download failed', error));
+
 const heightOf = (quality?: string) => Number(/(\d{3,4})/.exec(quality ?? '')?.[1]) || 0;
 
 /** of several files of one episode: the best within the chosen quality */
@@ -90,7 +119,7 @@ const pickStream = (sources: any[], maxHeight: number) => {
   return sorted.find((s) => heightOf(s.quality) <= maxHeight) ?? sorted[sorted.length - 1];
 };
 
-const readSubtitles = async (tracks: { url: string; lang: string }[] = []) => {
+const fetchSubtitles = async (tracks: { url: string; lang: string }[]) => {
   const read = await Promise.all(
     tracks.slice(0, 40).map(async ({ url, lang }) => {
       try {
@@ -104,6 +133,15 @@ const readSubtitles = async (tracks: { url: string; lang: string }[] = []) => {
     }),
   );
   return read.filter(Boolean) as { lang: string; vtt: string }[];
+};
+
+/** the chosen languages; all there are when it has none of those */
+const readSubtitles = async (tracks: { url: string; lang: string }[] = [], choice: SubtitleChoice = null) => {
+  if (!choice) return fetchSubtitles(tracks);
+  if (!choice.length) return [];
+  const isChosen = ({ lang }: { lang: string }) => choice.includes(subtitleLanguage(String(lang ?? '')) ?? '');
+  const chosen = await fetchSubtitles(tracks.filter(isChosen));
+  return chosen.length ? chosen : fetchSubtitles(tracks.filter((track) => !isChosen(track)));
 };
 
 /** where to download from: the chosen source first */
@@ -128,6 +166,7 @@ const run = async (item: DownloadItem): Promise<void> => {
   let problem = '';
   for (const flag of flags) {
     if (gone()) return;
+    if (isOffline()) throw new Offline();
     try {
       change(item, { state: 'finding', done: 0, bytes: 0 });
       // eslint-disable-next-line no-await-in-loop
@@ -138,14 +177,23 @@ const run = async (item: DownloadItem): Promise<void> => {
       if (!video?.sources?.length) continue;
       const stream = pickStream(video.sources, getDownloadQuality());
       // eslint-disable-next-line no-await-in-loop
-      const subtitles = await readSubtitles(video.subtitles);
+      const subtitles = await readSubtitles(
+        video.subtitles,
+        item.subtitles === undefined ? getDownloadSubtitles() : item.subtitles,
+      );
       // eslint-disable-next-line no-await-in-loop
       const root = await getDownloadFolder();
       if (gone()) return;
-      change(item, { state: 'downloading' });
+      // another folder was chosen since: it starts over there
+      // eslint-disable-next-line no-await-in-loop
+      if (item.root && item.root !== root) await discard([item], root);
+      if (gone()) return;
+      change(item, { state: 'downloading', source: flag, root, kept: item.root === root ? item.kept : {} });
+      save();
       // eslint-disable-next-line no-await-in-loop
       const result = await ipc().invoke('download-save', {
         id: item.id,
+        source: flag,
         root,
         anime: { id: item.media.id, title: item.title },
         episode: item.episode,
@@ -155,12 +203,14 @@ const run = async (item: DownloadItem): Promise<void> => {
         subtitles,
       });
       if (result.ok || result.cancelled) return;
+      if (result.useless) change(item, { kept: { ...item.kept, [flag]: 0 } });
       problem = result.final ? result.error : `${getSourceName(flag)}: ${result.error}`;
       if (result.final) break;
     } catch (error: any) {
       problem = `${getSourceName(flag)}: ${error?.message ?? error}`;
       logError(`Downloading from ${getSourceName(flag)} failed`, error);
     }
+    if (isOffline()) throw new Offline();
   }
   throw new Error(problem || `No source has a ${item.dubbed ? 'dubbed' : 'subbed'} stream that can be downloaded`);
 };
@@ -172,7 +222,7 @@ const work = async () => {
   let last: DownloadItem | undefined;
   try {
     for (;;) {
-      const item = isDownloadsOn() ? queue.find((i) => i.state === 'waiting') : undefined;
+      const item = isDownloadsOn() && !isOffline() ? queue.find((i) => i.state === 'waiting') : undefined;
       if (!item) break;
       try {
         // eslint-disable-next-line no-await-in-loop
@@ -185,7 +235,8 @@ const work = async () => {
         // eslint-disable-next-line no-await-in-loop
         await refreshDownloads();
       } catch (error: any) {
-        if (queue.includes(item)) {
+        if (error instanceof Offline) change(item, { state: 'waiting' });
+        else if (queue.includes(item)) {
           change(item, { state: 'failed', error: error?.message ?? String(error) });
           toast.error(`Couldn't download episode ${item.episode} of ${item.title}`, { id: 'download-failed' });
         }
@@ -224,7 +275,17 @@ export const downloadEpisodes = (media: any, episodes: number[], dubbed: boolean
     const id = keyOf(media.id, episode, dubbed);
     if (queue.some((item) => item.id === id)) return;
     const title = titleText(media.title) || `Anime ${media.id}`;
-    queue.push({ id, media: smallMedia(media), title, episode, dubbed, state: 'waiting', done: 0, bytes: 0 });
+    queue.push({
+      id,
+      media: smallMedia(media),
+      title,
+      episode,
+      dubbed,
+      subtitles: getDownloadSubtitles(),
+      state: 'waiting',
+      done: 0,
+      bytes: 0,
+    });
   });
   save();
   announce();
@@ -236,7 +297,7 @@ export const cancelDownloads = (which: (item: DownloadItem) => boolean) => {
   const leaving = queue.filter(which);
   if (!leaving.length) return;
   queue = queue.filter((item) => !leaving.includes(item));
-  leaving.forEach((item) => item.state === 'downloading' && ipc().invoke('download-cancel', item.id));
+  getDownloadFolder().then((root) => discard(leaving, root));
   save();
   announce();
 };
@@ -255,7 +316,12 @@ export const startDownloads = () => {
     started = true;
     ipc().on('download-progress', (_event: unknown, { id, done, bytes }: { id: string; done: number; bytes: number }) => {
       const item = queue.find((i) => i.id === id);
-      if (item) change(item, { done, bytes });
+      if (item) change(item, { done, bytes, kept: item.source ? { ...item.kept, [item.source]: done } : item.kept });
+    });
+    window.addEventListener('offline', announce);
+    window.addEventListener('online', () => {
+      announce();
+      work();
     });
     queue = ((STORE.get(QUEUE_KEY, []) as DownloadItem[]) ?? []).map((item) => ({
       ...item,

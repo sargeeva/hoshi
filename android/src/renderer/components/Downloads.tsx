@@ -4,6 +4,7 @@ import {
   faCheck,
   faChevronLeft,
   faChevronRight,
+  faClosedCaptioning,
   faDownload,
   faFolderOpen,
   faTriangleExclamation,
@@ -23,6 +24,8 @@ import {
   getDownloadQueue,
   getDownloads,
   isDownloaded,
+  isOffline,
+  keptOf,
   openDownloadFolder,
   refreshDownloads,
   retryDownload,
@@ -37,9 +40,16 @@ import {
   setDownloadQuality,
   setDownloadsOn,
 } from '../../modules/downloadSettings';
+import {
+  getDownloadSubtitles,
+  setDownloadSubtitles,
+  SUBTITLE_LANGUAGES,
+  SubtitleChoice,
+  subtitleChoiceText,
+} from '../../modules/downloadSubtitles';
 import { TORRENT_SOURCE_FLAG } from '../../modules/providers/custom';
 import { Media } from '../../types/anilistGraphQLTypes';
-import { CheckboxElement, Element, Extra, Group, SelectElement } from './SettingsKit';
+import { CheckboxElement, Disclosure, Element, Extra, Group, SelectElement } from './SettingsKit';
 import { useTopLayer } from './useTopLayer';
 
 /** Downloads (Settings > Experiments): the anime page's buttons and the settings */
@@ -63,8 +73,10 @@ const sizeText = (bytes: number) =>
   bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
 const stateText = (item: DownloadItem) => {
-  if (item.state === 'failed') return item.error ?? 'Failed';
-  if (item.state === 'waiting') return 'Waiting';
+  const kept = Math.floor(keptOf(item) * 100);
+  const saved = kept ? ` · ${kept}% saved` : '';
+  if (item.state === 'failed') return `${item.error ?? 'Failed'}${saved}`;
+  if (item.state === 'waiting') return `${isOffline() ? 'Waiting for the internet' : 'Waiting'}${saved}`;
   if (item.state === 'finding') return 'Finding a stream...';
   const size = item.bytes ? ` · ${sizeText(item.bytes)}` : '';
   return `${Math.floor(item.done * 100)}%${size}`;
@@ -86,6 +98,35 @@ const Ring: React.FC<{ done: number }> = ({ done }) => (
   </svg>
 );
 
+/** which subtitles are saved with an episode: all, none or some languages */
+const SubtitleChoices: React.FC = () => {
+  const choice = getDownloadSubtitles();
+  const choose = (next: SubtitleChoice) => {
+    setDownloadSubtitles(next);
+    window.dispatchEvent(new Event(DOWNLOADS_EVENT));
+  };
+  const option = (label: string, on: boolean, next: SubtitleChoice) => (
+    <button key={label} className={on ? 'active' : ''} aria-pressed={on} onClick={() => choose(next)}>
+      <span>{label}</span>
+      {on && <FontAwesomeIcon className="check" icon={faCheck} />}
+    </button>
+  );
+  return (
+    <>
+      {option('All', !choice, null)}
+      {option('None', choice?.length === 0, [])}
+      {SUBTITLE_LANGUAGES.map((name) => {
+        const on = !!choice?.includes(name);
+        return option(
+          name,
+          on,
+          SUBTITLE_LANGUAGES.filter((n) => (n === name ? !on : choice?.includes(n))),
+        );
+      })}
+    </>
+  );
+};
+
 const plural = (count: number) => `${count} episode${count === 1 ? '' : 's'}`;
 
 /** next to Watch: this episode or everything that's out, as Sub or Dub (whichever is chosen) */
@@ -98,8 +139,8 @@ export const DownloadButton: React.FC<{
 }> = ({ media, episode, released, dubs }) => {
   useRefresh(DOWNLOADS_EVENT, PLAY_CHOICE_EVENT);
   const [open, setOpen] = useState(false);
-  /** the list of episodes, after "Download episode" */
-  const [picking, setPicking] = useState(false);
+  /** the list of episodes or languages, after its row in the menu */
+  const [picking, setPicking] = useState<'episodes' | 'subtitles' | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const popupRef = useTopLayer(open, ref, { gap: 8 });
   const listRef = useRef<HTMLDivElement>(null);
@@ -158,7 +199,7 @@ export const DownloadButton: React.FC<{
         aria-label="Download"
         onClick={(event) => {
           event.stopPropagation();
-          setPicking(false);
+          setPicking(null);
           setOpen(!open);
         }}
       >
@@ -180,9 +221,19 @@ export const DownloadButton: React.FC<{
       </button>
       {open && (
         <div className="list-status-popup" ref={popupRef}>
-          {picking ? (
+          {picking === 'subtitles' ? (
             <div className="list-status-menu" onClick={(event) => event.stopPropagation()}>
-              <button className="download-back" onClick={() => setPicking(false)}>
+              <button className="download-back" onClick={() => setPicking(null)}>
+                <FontAwesomeIcon icon={faChevronLeft} />
+                <span>Subtitles to save</span>
+              </button>
+              <div className="download-episodes download-languages">
+                <SubtitleChoices />
+              </div>
+            </div>
+          ) : picking === 'episodes' ? (
+            <div className="list-status-menu" onClick={(event) => event.stopPropagation()}>
+              <button className="download-back" onClick={() => setPicking(null)}>
                 <FontAwesomeIcon icon={faChevronLeft} />
                 <span>Download episode · {kind}</span>
               </button>
@@ -221,7 +272,7 @@ export const DownloadButton: React.FC<{
             <div className="list-status-menu" onClick={(event) => event.stopPropagation()}>
               <p className="list-status-menu-title">Download · {kind}</p>
               {all.length > 0 && (
-                <button onClick={() => setPicking(true)}>
+                <button onClick={() => setPicking('episodes')}>
                   <FontAwesomeIcon icon={faDownload} />
                   <span>Download episode</span>
                   <FontAwesomeIcon className="download-go" icon={faChevronRight} />
@@ -249,6 +300,17 @@ export const DownloadButton: React.FC<{
                       ? 'The whole season is on its way'
                       : 'The whole season is downloaded'}
                 </p>
+              )}
+              {left.length > 0 && (
+                <>
+                  <div className="list-status-menu-divider" />
+                  <button onClick={() => setPicking('subtitles')}>
+                    <FontAwesomeIcon icon={faClosedCaptioning} />
+                    <span>Subtitles</span>
+                    <span className="download-count">{subtitleChoiceText(getDownloadSubtitles())}</span>
+                    <FontAwesomeIcon className="download-go" icon={faChevronRight} />
+                  </button>
+                </>
               )}
               {(mine.length > 0 || anyFiles) && <div className="list-status-menu-divider" />}
               {anyFiles && (
@@ -399,6 +461,18 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
             setQuality(value);
           }}
         />
+      )}
+      {on && (
+        <Disclosure
+          label="Subtitles to save"
+          hint={`${subtitleChoiceText(getDownloadSubtitles())}. If an episode has none of the languages you pick, all of its subtitles are saved.`}
+          keywords="download language languages"
+          button="Choose"
+        >
+          <div className="download-language-chips">
+            <SubtitleChoices />
+          </div>
+        </Disclosure>
       )}
       {on && (
         <Element

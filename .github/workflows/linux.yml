@@ -34,10 +34,12 @@ jobs:
           file node_modules/node-datachannel/build/Release/node_datachannel.node | grep ELF
           npm run link-modules
       # goes inside the app, for "Get the Android app"
-      - name: Get the Android app of the newest release
+      - name: Get the Android app of this version (or the newest release's)
         run: |
+          tag="v$(node -p "require('./package.json').version")"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json tagName || tag=""
           mkdir -p ../android/android/app/build/outputs/apk/debug
-          gh release download -R "$GITHUB_REPOSITORY" -p Hoshi-Android.apk -O ../android/android/app/build/outputs/apk/debug/app-debug.apk
+          gh release download $tag -R "$GITHUB_REPOSITORY" -p Hoshi-Android.apk -O ../android/android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Build

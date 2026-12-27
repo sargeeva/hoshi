@@ -19,7 +19,7 @@ export interface SaveOptions {
   maxHeight: number;
   /** without an extension */
   file: string;
-  /** a folder of its own for the pieces; removed afterwards */
+  /** a folder of its own for the pieces; what's in it after an interruption is used again */
   temp: string;
   open: Open;
   repack: (from: string, to: string, signal: AbortSignal) => Promise<{ seconds: number }>;
@@ -30,6 +30,8 @@ export interface SaveOptions {
 
 const AT_ONCE = 6;
 const TRIES = 4;
+/** how much of a file is compared before going on with it */
+const SAMPLE = 65536;
 
 /** the source said no: asking again won't change that */
 class Refused extends Error {}
@@ -99,6 +101,22 @@ const fetchPart = (options: SaveOptions, part: Part): Promise<{ body: Buffer; fi
     }
   });
 
+/** everything was there, but it didn't make a video: the same pieces won't next time either */
+export class Useless extends Error {}
+
+const exists = (file: string) => fs.promises.stat(file).then((s) => (s.isFile() ? s.size : 0), () => 0);
+const readJson = async (file: string): Promise<any> => {
+  try {
+    return JSON.parse(await fs.promises.readFile(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+const empty = async (folder: string) => {
+  await fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await fs.promises.mkdir(folder, { recursive: true });
+};
+
 const saveHls = async (options: SaveOptions): Promise<string> => {
   const { temp, signal } = options;
   const text = async (url: string) => {
@@ -124,6 +142,7 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
     return keys.get(url)!;
   };
   const jobs: { part: Part; file: string; key?: { url: string; iv: Buffer }; plain: boolean }[] = [];
+  const written: [string, string][] = [];
   for (const { name, playlist } of lists) {
     const maps = new Map<string, string>();
     const out = ['#EXTM3U', '#EXT-X-VERSION:7', `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(...playlist.segments.map((s) => s.seconds), 1))}`, '#EXT-X-MEDIA-SEQUENCE:0', '#EXT-X-PLAYLIST-TYPE:VOD'];
@@ -144,8 +163,7 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
       out.push(`#EXTINF:${segment.seconds.toFixed(5)},`, file);
     });
     out.push('#EXT-X-ENDLIST', '');
-    // eslint-disable-next-line no-await-in-loop
-    await fs.promises.writeFile(path.join(temp, `${name}.m3u8`), out.join('\n'));
+    written.push([`${name}.m3u8`, out.join('\n')]);
   }
 
   let bytes = 0;
@@ -156,7 +174,6 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
     for (let attempt = 1; ; attempt++) {
       // eslint-disable-next-line no-await-in-loop
       let { body } = await fetchPart(options, job.part);
-      const { length } = body;
       if (job.key) {
         // eslint-disable-next-line no-await-in-loop
         const decipher = crypto.createDecipheriv('aes-128-cbc', await getKey(job.key.url), job.key.iv);
@@ -165,7 +182,6 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
       if (options.xorSegments && !job.plain) body = unscramble(body);
       if (!job.plain) body = withoutDisguise(body);
       if (job.plain || !job.file.startsWith('v') || body[0] === 0x47) {
-        bytes += length;
         return body;
       }
       if (attempt >= 3) throw new Error('The source sent something other than video');
@@ -174,15 +190,51 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
       check(signal);
     }
   };
+
+  // pieces from an earlier try. Addresses change every time, the lengths don't
+  const plan = crypto
+    .createHash('sha1')
+    .update(JSON.stringify([options.maxHeight, options.wantDub, written]))
+    .digest('hex');
+  const planFile = path.join(temp, 'plan.json');
+  const saved = new Map<string, number>();
+  if ((await readJson(planFile))?.plan === plan)
+    for (const { file } of jobs) {
+      // eslint-disable-next-line no-await-in-loop
+      const size = await exists(path.join(temp, file));
+      if (size) saved.set(file, size);
+    }
+  // is it really the same video? one piece tells
+  const sample = jobs
+    .filter((job) => !job.file.includes('-map') && saved.has(job.file))
+    .sort((a, b) => saved.get(b.file)! - saved.get(a.file)!)[0];
+  if (!sample || !(await fetchVideo(sample)).equals(await fs.promises.readFile(path.join(temp, sample.file)))) {
+    saved.clear();
+    await empty(temp);
+    await fs.promises.writeFile(planFile, JSON.stringify({ plan }));
+  }
+  for (const [name, content] of written)
+    // eslint-disable-next-line no-await-in-loop
+    await fs.promises.writeFile(path.join(temp, name), content);
+  const missing = jobs.filter((job) => !saved.has(job.file));
+  done = saved.size;
+  bytes = [...saved.values()].reduce((sum, size) => sum + size, 0);
+  options.onProgress((done / jobs.length) * 0.97, bytes);
+
   let failed = false;
   const worker = async () => {
-    while (next < jobs.length && !failed) {
-      const job = jobs[next++];
+    while (next < missing.length && !failed) {
+      const job = missing[next++];
       try {
         // eslint-disable-next-line no-await-in-loop
         const body = await fetchVideo(job);
+        // (renamed when it's whole: Hoshi can be closed in the middle of it)
+        const file = path.join(temp, job.file);
         // eslint-disable-next-line no-await-in-loop
-        await fs.promises.writeFile(path.join(temp, job.file), body);
+        await fs.promises.writeFile(`${file}.new`, body);
+        // eslint-disable-next-line no-await-in-loop
+        await fs.promises.rename(`${file}.new`, file);
+        bytes += body.length;
       } catch (error) {
         failed = true;
         throw error;
@@ -205,11 +257,16 @@ const saveHls = async (options: SaveOptions): Promise<string> => {
     );
   }
   const packed = path.join(temp, 'done.mp4');
-  const { seconds } = await options.repack(entry, packed, signal);
+  await fs.promises.rm(packed, { force: true });
+  const { seconds } = await options.repack(entry, packed, signal).catch((error) => {
+    check(signal);
+    if (isDiskProblem(error) || /ENOSPC|no space/i.test(error?.message ?? '')) throw error;
+    throw new Useless(error?.message ?? String(error));
+  });
   check(signal);
   const expected = lists[0].playlist.seconds;
   if (expected && seconds < expected * 0.95 - 5)
-    throw new Error(`Only ${Math.round(seconds / 60)} of ${Math.round(expected / 60)} minutes could be saved`);
+    throw new Useless(`Only ${Math.round(seconds / 60)} of ${Math.round(expected / 60)} minutes could be saved`);
   return packed;
 };
 
@@ -228,8 +285,51 @@ const saveFile = async (options: SaveOptions): Promise<string> => {
   let total = 0;
   let extension = 'mp4';
   let stuck = 0;
+
+  // what an earlier try left, if its end is the same in what the source has now
+  const infoFile = path.join(options.temp, 'plan.json');
+  const left = await exists(part);
+  const info = left ? await readJson(infoFile) : null;
+  if (info && left > SAMPLE) {
+    const same = await retry(signal, async () => {
+      const response = await options.open(options.url, { Range: `bytes=${left - SAMPLE}-${left - 1}` });
+      const stop = () => {
+        response.cancel();
+        response.stream.destroy();
+      };
+      const timer = setTimeout(stop, 30000);
+      signal.addEventListener('abort', stop, { once: true });
+      try {
+        if (response.status >= 400 && response.status !== 416) throw refused(response.status);
+        const size = Number(/\/(\d+)$/.exec(response.headers.get('content-range') ?? '')?.[1]) || 0;
+        if (response.status !== 206 || size !== info.total) return false;
+        const theirs = await readAll(response.stream);
+        if (theirs.length !== SAMPLE) throw new Error('The connection to the source broke off');
+        const ours = Buffer.alloc(SAMPLE);
+        const file = await fs.promises.open(part, 'r');
+        try {
+          await file.read(ours, 0, SAMPLE, left - SAMPLE);
+        } finally {
+          await file.close();
+        }
+        return ours.equals(theirs);
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
+        stop();
+      }
+    });
+    if (same) {
+      have = left;
+      total = info.total;
+      extension = info.extension;
+      options.onProgress(Math.min(have / total, 1), have);
+    }
+  }
+  if (!have) await empty(options.temp);
+
   // goes on where it broke off
-  for (;;) {
+  while (!total || have < total) {
     check(signal);
     const before = have;
     let response: WebResponse | null = null;
@@ -254,6 +354,8 @@ const saveFile = async (options: SaveOptions): Promise<string> => {
         Number(/\/(\d+)$/.exec(response.headers.get('content-range') ?? '')?.[1]) ||
         (Number(response.headers.get('content-length')) || 0) + have;
       extension = extensionOf(options.url, type);
+      // eslint-disable-next-line no-await-in-loop
+      if (total) await fs.promises.writeFile(infoFile, JSON.stringify({ total, extension }));
       // eslint-disable-next-line no-await-in-loop
       const out = await fs.promises.open(part, have ? 'r+' : 'w');
       listen();
@@ -285,15 +387,14 @@ const saveFile = async (options: SaveOptions): Promise<string> => {
       signal.removeEventListener('abort', stop);
     }
   }
-  if (have < 200000) throw new Error('The source sent no real video');
+  if (have < 200000) throw new Useless('The source sent no real video');
   const done = path.join(options.temp, `done.${extension}`);
   await fs.promises.rename(part, done);
   return done;
 };
 
-/** returns the finished file's path */
+/** returns the finished file's path; interrupted, what it has stays in `temp` */
 export const saveVideo = async (options: SaveOptions): Promise<string> => {
-  await fs.promises.rm(options.temp, { recursive: true, force: true });
   await fs.promises.mkdir(options.temp, { recursive: true });
   try {
     const done = await (options.isM3U8 ? saveHls(options) : saveFile(options));
@@ -302,7 +403,8 @@ export const saveVideo = async (options: SaveOptions): Promise<string> => {
     await fs.promises.rename(done, target);
     options.onProgress(1, (await fs.promises.stat(target)).size);
     return target;
-  } finally {
-    await fs.promises.rm(options.temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+  } catch (error) {
+    if (error instanceof Useless) await empty(options.temp).catch(() => {});
+    throw error;
   }
 };

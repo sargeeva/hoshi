@@ -50,6 +50,7 @@ import {
   getSequel,
 } from '../../../modules/utils';
 import { ListAnimeData } from '../../../types/anilistAPITypes';
+import { chapterSkips, readChapters } from '../../../modules/mkvChapters';
 import { SkipEvent, SkipEventTypes } from '../../../types/aniskipTypes';
 import { EpisodeInfo } from '../../../types/types';
 import { ButtonMain } from '../Buttons';
@@ -78,6 +79,7 @@ import {
   getPlayingTorrent,
   isTorrentStarting,
   setNextTorrent,
+  TORRENT_FLAG,
   skipPlayingTorrent,
   stopTorrent,
   TorrentChoice,
@@ -650,37 +652,53 @@ const VideoPlayer: React.FC<{
         return true;
       });
 
-    if (video && video.skipEvents) {
-      const skipEvent = video.skipEvents as {
-        intro?: { start: number; end: number };
-        outro?: { start: number; end: number };
-      };
-      const result: SkipEvent[] = [];
-      if (skipEvent.intro)
-        result.push({
-          episodeLength: duration,
-          interval: { startTime: skipEvent.intro.start, endTime: skipEvent.intro.end },
-          skipId: 'NON-API',
-          skipType: 'op',
-        } as SkipEvent);
-      if (skipEvent.outro)
-        result.push({
-          episodeLength: duration,
-          interval: { startTime: skipEvent.outro.start, endTime: skipEvent.outro.end },
-          skipId: 'NON-API',
-          skipType: 'ed',
-        } as SkipEvent);
-      setSkipEvents(sane(result));
-      return;
+    const isCurrent = () => request === skipRequest.current;
+    const event = (skipType: 'op' | 'ed', startTime: number, endTime: number, skipId: string): SkipEvent => ({
+      episodeLength: duration,
+      interval: { startTime, endTime },
+      skipId,
+      skipType,
+    });
+    let known: SkipEvent[] = [];
+    const missing = () => (['op', 'ed'] as const).filter((part) => !known.some((e) => e.skipType.endsWith(part)));
+    /** keeps what's there already: the first to know a part is the most reliable */
+    const add = (list: SkipEvent[]) => {
+      const wanted: string[] = missing();
+      known = [
+        ...known,
+        ...sane(list).filter((e) =>
+          e.skipType === 'recap' ? !known.some((k) => k.skipType === 'recap') : wanted.includes(e.skipType.replace('mixed-', '')),
+        ),
+      ];
+      setSkipEvents(known);
+    };
+
+    // 1. the source's own times, or the chapters in the torrent's file
+    const own = video?.skipEvents as { intro?: { start: number; end: number }; outro?: { start: number; end: number } } | undefined;
+    add([
+      ...(own?.intro ? [event('op', own.intro.start, own.intro.end, 'NON-API')] : []),
+      ...(own?.outro ? [event('ed', own.outro.start, own.outro.end, 'NON-API')] : []),
+    ]);
+    const flag = getPlaybackSource();
+    if (flag === TORRENT_FLAG && duration > 0 && missing().length) {
+      const chapters = await readChapters(video.url).catch((error) => {
+        logError('Reading the chapters failed', error);
+        return [];
+      });
+      if (!isCurrent()) return;
+      add(chapterSkips(chapters, duration));
     }
 
-    const events = await AniSkip.getSkipEvents(
-      listAnime.media.idMal as number,
-      episode ?? episodeNumber ?? animeEpisodeNumber,
-      duration,
-    );
-    if (request !== skipRequest.current) return;
-    setSkipEvents(sane(events ?? []));
+    // 2. what other viewers sent in
+    if (missing().length && listAnimeRef.current.media.idMal) {
+      const found = await AniSkip.getSkipEvents(
+        listAnimeRef.current.media.idMal,
+        episode ?? episodeNumber ?? animeEpisodeNumber,
+        duration,
+      );
+      if (!isCurrent()) return;
+      add(AniSkip.tidy(found, duration));
+    }
   };
 
   useEffect(() => {
@@ -2027,6 +2045,7 @@ const VideoPlayer: React.FC<{
     request?: number,
   ): Promise<boolean> => {
     onChangeLoading(true);
+    skipRequest.current += 1; // and stops looking for them
     setSkipEvents([]);
     setShowSkipEvent(false);
     const stale = () => request !== undefined && request !== changeRequest.current;
