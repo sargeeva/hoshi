@@ -50,7 +50,7 @@ setInterval(() => {
   if (cast.isCasting() && !waiting.size && Date.now() - lastPoll > PAGE_GONE_MS) cast.stop().catch(() => {});
 }, 10000);
 
-(globalThis as any).hoshiCommands = {
+Object.assign(((globalThis as any).hoshiCommands ??= {}), {
   'cast-find': () => cast.find(),
   'cast-connect': ({ id }: { id: string }) => {
     lastPoll = Date.now();
@@ -76,4 +76,4 @@ setInterval(() => {
     lastPoll = Date.now();
     return { n: count, events: events.filter((e) => e.n > after) };
   },
-};
+});

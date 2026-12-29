@@ -19,6 +19,8 @@ interface EpisodeEntryProps {
   loading?: boolean;
   /** a button in the corner */
   action?: React.ReactNode;
+  /** below the description */
+  footer?: React.ReactNode;
 }
 
 // some episodes have no air date or length ("undefined undefined", "undefinedmin")
@@ -36,6 +38,7 @@ const EpisodeEntry: React.FC<EpisodeEntryProps> = ({
   progress,
   loading,
   action,
+  footer,
 }) => {
   progress = Math.ceil(progress ?? 0);
   return (
@@ -96,6 +99,7 @@ const EpisodeEntry: React.FC<EpisodeEntryProps> = ({
         <div className="description">
           {hasInfoLoaded ? description : <Skeleton count={4} />}
         </div>
+        {footer}
       </div>
     </div>
   );

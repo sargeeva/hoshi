@@ -20,7 +20,7 @@ import java.net.URL;
 import java.security.SecureRandom;
 
 /**
- * The torrent engine: the desktop app's torrent-worker.mjs (bundled to
+ * The torrent engine (and casting and downloads): the desktop app's torrent-worker.mjs (bundled to
  * assets/nodejs-project/main.mjs) running on Node.js inside the app.
  * The page talks to it over HTTP on 127.0.0.1 with a per-launch token.
  * Node can only start once per process, so it stays up until the app ends.
@@ -62,7 +62,7 @@ public class NodeEnginePlugin extends Plugin {
     private static void launch(Context context) throws Exception {
         File project = new File(context.getFilesDir(), "nodejs-project");
         File script = new File(project, "main.mjs");
-        copyAssetIfNewer(context, "nodejs-project/main.mjs", script);
+        copyAssetsIfNewer(context, "nodejs-project", project, "main.mjs", "repack.mjs");
         File tmp = new File(context.getCacheDir(), "engine");
         tmp.mkdirs();
 
@@ -80,7 +80,9 @@ public class NodeEnginePlugin extends Plugin {
             script.getAbsolutePath(),
             "--control-port=" + port,
             "--token=" + token,
-            "--tmp=" + tmp.getAbsolutePath()
+            "--tmp=" + tmp.getAbsolutePath(),
+            // the app's own folder, out of Android's backups (they would be far too big)
+            "--downloads=" + new File(context.getNoBackupFilesDir(), "downloads").getAbsolutePath()
         };
         started = true;
         // node needs a big stack
@@ -127,17 +129,22 @@ public class NodeEnginePlugin extends Plugin {
     }
 
     /** copies the bundled engine on first run and after app updates */
-    private static void copyAssetIfNewer(Context context, String asset, File target) throws Exception {
+    private static void copyAssetsIfNewer(Context context, String from, File folder, String... names) throws Exception {
         PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-        File stamp = new File(target.getParentFile(), ".installed-" + info.lastUpdateTime);
-        if (target.exists() && stamp.exists()) return;
-        target.getParentFile().mkdirs();
-        File[] old = target.getParentFile().listFiles((dir, name) -> name.startsWith(".installed-"));
+        File stamp = new File(folder, ".installed-" + info.lastUpdateTime);
+        boolean complete = stamp.exists();
+        for (String name : names) complete &= new File(folder, name).exists();
+        if (complete) return;
+        folder.mkdirs();
+        File[] old = folder.listFiles((dir, name) -> name.startsWith(".installed-"));
         if (old != null) for (File f : old) f.delete();
-        try (InputStream in = context.getAssets().open(asset); OutputStream out = new FileOutputStream(target)) {
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+        for (String name : names) {
+            try (InputStream in = context.getAssets().open(from + "/" + name);
+                 OutputStream out = new FileOutputStream(new File(folder, name))) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+            }
         }
         stamp.createNewFile();
     }

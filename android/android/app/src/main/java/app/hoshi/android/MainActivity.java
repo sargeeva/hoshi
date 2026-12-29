@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NodeEnginePlugin.class);
         registerPlugin(CastServicePlugin.class);
         registerPlugin(PlayerPlugin.class);
+        registerPlugin(DownloadServicePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

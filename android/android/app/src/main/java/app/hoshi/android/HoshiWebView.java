@@ -6,14 +6,19 @@ import android.view.View;
 
 import com.getcapacitor.CapacitorWebView;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * The app's page. The web view freezes a page that has been out of sight for
  * a minute; while casting the page is the remote (watch progress, the next
- * episode), so it is told that it is still visible.
+ * episode), and while downloading it finds the next one, so it is told that
+ * it is still visible.
  */
 public class HoshiWebView extends CapacitorWebView {
     private static HoshiWebView current;
-    private static boolean keepRunning = false;
+    /** what needs the page right now */
+    private static final Set<String> reasons = new HashSet<>();
 
     private int windowVisibility = View.VISIBLE;
 
@@ -23,8 +28,9 @@ public class HoshiWebView extends CapacitorWebView {
     }
 
     /** on the main thread */
-    static void setKeepRunning(boolean on) {
-        keepRunning = on;
+    static void setKeepRunning(String reason, boolean on) {
+        if (on) reasons.add(reason);
+        else reasons.remove(reason);
         if (current != null) current.tellPage();
     }
 
@@ -35,6 +41,6 @@ public class HoshiWebView extends CapacitorWebView {
     }
 
     private void tellPage() {
-        super.onWindowVisibilityChanged(keepRunning ? View.VISIBLE : windowVisibility);
+        super.onWindowVisibilityChanged(!reasons.isEmpty() ? View.VISIBLE : windowVisibility);
     }
 }

@@ -2,7 +2,7 @@ import Store from 'electron-store';
 import toast from 'react-hot-toast';
 
 import { ListAnimeData } from '../types/anilistAPITypes';
-import { getDownloadFolder, getDownloadQuality, isDownloadsOn, setAnyDownloads } from './downloadSettings';
+import { getDownloadFolder, getDownloadQuality, isDownloadsOn, isWifiOnly, setAnyDownloads } from './downloadSettings';
 import { getDownloadSubtitles, SubtitleChoice, subtitleLanguage } from './downloadSubtitles';
 import { logError, withTimeout } from './errorLog';
 import { getSourceFromProvider } from './providers/api';
@@ -14,7 +14,8 @@ import { titleText } from './titles';
 /**
  * The download list: one episode at a time, from the chosen source or the
  * next one that has it (torrents and sites' own players can't be saved).
- * main/downloads does the saving. The list survives a restart.
+ * main/downloads does the saving. The list survives a restart. It waits while
+ * there's no internet, and on a phone while there's only mobile data.
  */
 
 const STORE = new Store();
@@ -46,6 +47,9 @@ export interface DownloadedAnime {
   title: string;
   dubbed: boolean;
   folder: string;
+  /** phone: kept with the files, to show and play them without the internet */
+  media?: any;
+  cover?: string;
   episodes: { episode: number; dubbed: boolean; size: number }[];
 }
 
@@ -91,8 +95,12 @@ export const refreshDownloads = async () => {
 /** how much of an unfinished one is on the disk already */
 export const keptOf = (item: DownloadItem) => Math.max(0, ...Object.values(item.kept ?? {}));
 export const isOffline = () => !navigator.onLine;
-/** the internet is gone: it goes on by itself later */
-class Offline extends Error {}
+/** phone: on mobile data right now */
+let cellular = false;
+export const isWaitingForWifi = () => !isOffline() && cellular && isWifiOnly();
+const isHeld = () => isOffline() || isWaitingForWifi();
+/** no internet, or none it may use: it goes on by itself later */
+class Held extends Error {}
 
 const discard = (items: DownloadItem[], fallbackRoot: string) =>
   ipc()
@@ -166,7 +174,7 @@ const run = async (item: DownloadItem): Promise<void> => {
   let problem = '';
   for (const flag of flags) {
     if (gone()) return;
-    if (isOffline()) throw new Offline();
+    if (isHeld()) throw new Held();
     try {
       change(item, { state: 'finding', done: 0, bytes: 0 });
       // eslint-disable-next-line no-await-in-loop
@@ -195,22 +203,25 @@ const run = async (item: DownloadItem): Promise<void> => {
         id: item.id,
         source: flag,
         root,
-        anime: { id: item.media.id, title: item.title },
+        anime: { id: item.media.id, title: item.title, media: item.media },
         episode: item.episode,
         dubbed: item.dubbed,
         maxHeight: getDownloadQuality(),
         stream: { url: stream.url, isM3U8: !!stream.isM3U8, xorSegments: !!stream.xorSegments },
         subtitles,
       });
-      if (result.ok || result.cancelled) return;
+      if (result.ok || gone()) return;
+      // stopped for now (see checkNetwork)
+      if (result.cancelled) throw new Held();
       if (result.useless) change(item, { kept: { ...item.kept, [flag]: 0 } });
       problem = result.final ? result.error : `${getSourceName(flag)}: ${result.error}`;
       if (result.final) break;
     } catch (error: any) {
+      if (error instanceof Held) throw error;
       problem = `${getSourceName(flag)}: ${error?.message ?? error}`;
       logError(`Downloading from ${getSourceName(flag)} failed`, error);
     }
-    if (isOffline()) throw new Offline();
+    if (isHeld()) throw new Held();
   }
   throw new Error(problem || `No source has a ${item.dubbed ? 'dubbed' : 'subbed'} stream that can be downloaded`);
 };
@@ -222,7 +233,7 @@ const work = async () => {
   let last: DownloadItem | undefined;
   try {
     for (;;) {
-      const item = isDownloadsOn() && !isOffline() ? queue.find((i) => i.state === 'waiting') : undefined;
+      const item = isDownloadsOn() && !isHeld() ? queue.find((i) => i.state === 'waiting') : undefined;
       if (!item) break;
       try {
         // eslint-disable-next-line no-await-in-loop
@@ -235,7 +246,7 @@ const work = async () => {
         // eslint-disable-next-line no-await-in-loop
         await refreshDownloads();
       } catch (error: any) {
-        if (error instanceof Offline) change(item, { state: 'waiting' });
+        if (error instanceof Held) change(item, { state: 'waiting' });
         else if (queue.includes(item)) {
           change(item, { state: 'failed', error: error?.message ?? String(error) });
           toast.error(`Couldn't download episode ${item.episode} of ${item.title}`, { id: 'download-failed' });
@@ -264,6 +275,8 @@ const smallMedia = (media: any) => ({
   episodes: media.episodes,
   status: media.status,
   coverImage: media.coverImage,
+  bannerImage: media.bannerImage,
+  duration: media.duration,
 });
 
 export const downloadEpisodes = (media: any, episodes: number[], dubbed: boolean) => {
@@ -302,6 +315,27 @@ export const cancelDownloads = (which: (item: DownloadItem) => boolean) => {
   announce();
 };
 
+/** deletes finished episodes, or everything of that anime */
+export const deleteDownloads = async (animeId: number, dubbed: boolean, episodes?: number[]) => {
+  try {
+    await ipc().invoke('download-erase', await getDownloadFolder(), animeId, dubbed, episodes);
+  } catch (error) {
+    logError('Deleting a download failed', error);
+    toast.error("Couldn't delete it", { id: 'download-delete' });
+  }
+  await refreshDownloads();
+  ensureChosenSource();
+};
+
+/** the connection or the Wi-Fi setting changed: stops what may not go on, or goes on */
+export const checkNetwork = () => {
+  if (isWaitingForWifi()) {
+    const item = queue.find((i) => i.state === 'downloading');
+    if (item) ipc().invoke('download-pause', item.id);
+  } else work();
+  announce();
+};
+
 export const retryDownload = (item: DownloadItem) => {
   change(item, { state: 'waiting', error: undefined });
   save();
@@ -319,9 +353,11 @@ export const startDownloads = () => {
       if (item) change(item, { done, bytes, kept: item.source ? { ...item.kept, [item.source]: done } : item.kept });
     });
     window.addEventListener('offline', announce);
-    window.addEventListener('online', () => {
-      announce();
-      work();
+    window.addEventListener('online', checkNetwork);
+    // (only a phone sends this)
+    ipc().on('download-network', (_event: unknown, now: { cellular: boolean }) => {
+      cellular = now.cellular;
+      checkNetwork();
     });
     queue = ((STORE.get(QUEUE_KEY, []) as DownloadItem[]) ?? []).map((item) => ({
       ...item,
@@ -330,7 +366,13 @@ export const startDownloads = () => {
       bytes: 0,
     }));
   }
-  refreshDownloads().then(work);
+  refreshDownloads().then(() => {
+    // finished while the page wasn't there to hear it
+    queue = queue.filter((item) => item.state === 'downloading' || !have.has(item.id));
+    save();
+    announce();
+    return work();
+  });
 };
 
 /** turned off: nothing goes on in the background, and Local is no longer a source */

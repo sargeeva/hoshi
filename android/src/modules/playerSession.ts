@@ -17,6 +17,8 @@ export interface PlayerProps {
   source: ISource | null;
   listAnimeData: ListAnimeData;
   providerAnimeId?: string;
+  /** picked for this one, instead of the source from the settings */
+  pickedSource?: string;
   episodesInfo?: EpisodeInfo[];
   animeEpisodeNumber: number;
   loading: boolean;

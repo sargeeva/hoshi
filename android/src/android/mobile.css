@@ -154,6 +154,7 @@ body.android {
 
   body.android .anime-page .episodes-section,
   body.android .anime-page section {
+    box-sizing: border-box; /* else the padding makes it wider than the screen */
     padding-left: 14px !important;
     padding-right: 14px !important;
   }
@@ -868,4 +869,72 @@ body.android .slideshow-container .anime-description {
 body.android .seek-preview {
   bottom: calc(100% + 34px);
   width: clamp(140px, 24vw, 200px);
+}
+
+/* show page, upright: Watch across the screen; under it Sub / Dub and the
+   source, then two round buttons (download, list) */
+@media (max-width: 600px) {
+  body.android .anime-page .watch-buttons > .bm {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  body.android .anime-page .watch-buttons .audio-select {
+    flex: 0 0 auto;
+  }
+
+  body.android .anime-page .watch-buttons .source-select .audio-select-button {
+    max-width: calc(100vw - 268px);
+  }
+
+  /* as wide as its name; a long one is cut short */
+  body.android .anime-page .watch-buttons .source-select {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  body.android .anime-page .watch-buttons .audio-select-button {
+    width: 100%;
+    height: 44px;
+  }
+
+  body.android .anime-page .watch-buttons .audio-select-button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.android .anime-page .watch-buttons .audio-select-button .chevron {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  body.android .anime-page .watch-buttons .list-status-trigger {
+    flex-direction: column;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  /* the colour says it's on the list or downloaded; the menu says the rest */
+  body.android .anime-page .watch-buttons .list-status-label:not(.download-status),
+  body.android .anime-page .watch-buttons .download-status > :not(.download-bar) {
+    display: none;
+  }
+
+  /* downloading: a small bar under the arrow */
+  body.android .anime-page .watch-buttons .download-status {
+    display: block;
+    width: 24px;
+  }
+
+  body.android .anime-page .watch-buttons .download-status:not(:has(.download-bar)) {
+    display: none;
+  }
+
+  body.android .anime-page .watch-buttons .download-status .download-bar {
+    height: 4px;
+  }
 }

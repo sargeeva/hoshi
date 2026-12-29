@@ -6,6 +6,7 @@ import {
   faCirclePlay,
   faGear,
   faLayerGroup,
+  faFlask,
   faMagnet,
   faMagnifyingGlass,
   faPalette,
@@ -15,6 +16,8 @@ import {
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
+import { isLocalOn, LOCAL_FLAG } from '../../modules/downloadSettings';
+import { DownloadsSettings } from '../components/Downloads';
 import { copyText } from '../../modules/copyText';
 import { AwayMode, getAwayMode, setAwayMode } from '../../modules/playerBehavior';
 import { isReopenOn, setReopenOn } from '../../modules/lastPlaying';
@@ -177,6 +180,7 @@ export const getSourceOptions = (): Option[] => [
     label: `⭐ ${s.name}${s.kind === 'embed' ? ' [E]' : ''}${s.needsHumanCheck ? ' ⚠' : ''}`,
   })),
   ...(isTorrentEnabled() ? [{ value: TORRENT_FLAG, label: 'Torrent' }] : []),
+  ...(isLocalOn() ? [{ value: LOCAL_FLAG, label: 'Local' }] : []),
 ];
 
 const withoutTag = (name: string) => name.replace(/\s*\[[NE]\]\s*$/, '');
@@ -213,6 +217,12 @@ export const getGroupedSourceOptions = (): Option[] => {
       ? [
           { value: '__header_torrent', label: 'Torrent', header: true },
           { value: TORRENT_FLAG, label: 'Torrent (extensions)' },
+        ]
+      : []),
+    ...(isLocalOn()
+      ? [
+          { value: '__header_local', label: 'Downloaded', header: true, below: isTorrentEnabled() },
+          { value: LOCAL_FLAG, label: 'Local' },
         ]
       : []),
   ];
@@ -2215,6 +2225,21 @@ const Tab4: React.FC<{ viewerId: number | null }> = ({ viewerId }) => {
       content: () => (
         <>
           <TorrentSection
+            onSourcesChange={() => {
+              setSourceOptions(getGroupedSourceOptions());
+              setSelectedLanguage(STORE.get('source_flag') as string);
+            }}
+          />
+        </>
+      ),
+    },
+    {
+      name: 'Experiments',
+      about: 'New things that may still change',
+      icon: faFlask,
+      content: () => (
+        <>
+          <DownloadsSettings
             onSourcesChange={() => {
               setSourceOptions(getGroupedSourceOptions());
               setSelectedLanguage(STORE.get('source_flag') as string);

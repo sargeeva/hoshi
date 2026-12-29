@@ -112,7 +112,7 @@ public class CastService extends Service {
             wifi = ((WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE))
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "hoshi:cast");
             wifi.acquire();
-            HoshiWebView.setKeepRunning(true);
+            HoshiWebView.setKeepRunning("cast", true);
         }
         return START_NOT_STICKY;
     }
@@ -232,7 +232,7 @@ public class CastService extends Service {
     public void onDestroy() {
         running = null;
         now = null;
-        HoshiWebView.setKeepRunning(false);
+        HoshiWebView.setKeepRunning("cast", false);
         if (session != null) session.release();
         session = null;
         if (wake != null && wake.isHeld()) wake.release();

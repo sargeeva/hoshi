@@ -63,7 +63,8 @@ public class ProxyServer {
     }
 
     public void setHostHeaders(String host, Map<String, String> headers) {
-        hostHeaders.put(host.toLowerCase(Locale.ROOT), headers);
+        // (looked up without the port)
+        hostHeaders.put(host.toLowerCase(Locale.ROOT).replaceFirst(":\\d+$", ""), headers);
     }
 
     private Map<String, String> headersFor(String host) {
@@ -159,12 +160,16 @@ public class ProxyServer {
             // the page's own origin / referer mean nothing to the site
             if (name.equals("host") || name.equals("origin") || name.equals("referer") || name.equals("connection")
                 || name.equals("accept-encoding") || name.equals("content-length") || name.startsWith("sec-")
-                || name.equals("user-agent"))
+                || name.equals("user-agent") || name.equals("x-hoshi-from"))
                 continue;
             conn.setRequestProperty(h.getKey(), h.getValue());
         }
         conn.setRequestProperty("User-Agent", DEFAULT_UA);
-        for (Map.Entry<String, String> h : headersFor(url.getHost()).entrySet())
+        Map<String, String> known = headersFor(url.getHost());
+        // downloads: pieces on a site nobody has seen yet get the headers of the stream they belong to
+        String from = header(requestHeaders, "X-Hoshi-From");
+        if (known.isEmpty() && from != null) known = headersFor(from);
+        for (Map.Entry<String, String> h : known.entrySet())
             conn.setRequestProperty(h.getKey(), h.getValue());
 
         if (body != null && body.length > 0 && !method.equals("GET") && !method.equals("HEAD")) {

@@ -141,6 +141,8 @@ const VideoPlayer: React.FC<{
   source: ISource | null;
   listAnimeData: ListAnimeData;
   providerAnimeId?: string;
+  /** picked for this one, instead of the source from the settings */
+  pickedSource?: string;
   episodesInfo?: EpisodeInfo[];
   animeEpisodeNumber: number;
   show: boolean;
@@ -167,6 +169,7 @@ const VideoPlayer: React.FC<{
   source,
   listAnimeData,
   providerAnimeId,
+  pickedSource,
   episodesInfo,
   animeEpisodeNumber,
   show,
@@ -366,7 +369,7 @@ const VideoPlayer: React.FC<{
   const announcedSource = useRef<string | null>(null);
   const announceSourceIfChanged = () => {
     const flag = getPlaybackSource();
-    const chosen = STORE.get('source_flag') as string;
+    const chosen = pickedSource ?? (STORE.get('source_flag') as string);
     if (flag === chosen || announcedSource.current === flag) return;
     announcedSource.current = flag;
     const why =

@@ -96,6 +96,15 @@ const handlers: Record<string, (...args: any[]) => any> = {
   torrent: (cmd: string, args?: unknown) => import('./engine').then((m) => m.torrentCommand(cmd, args)),
   // no folder picking on Android (downloads go to the app's cache or RAM)
   'torrent-pick-folder': () => null,
+  // downloaded episodes (downloads.ts)
+  ...Object.fromEntries(
+    ['download-save', 'download-pause', 'download-cancel', 'download-erase', 'download-play', 'downloads-list', 'downloads-free'].map(
+      (channel) => [
+        channel,
+        (...args: any[]) => import('./downloads').then((m) => m.downloadHandlers(emit)[channel](...args)),
+      ],
+    ),
+  ),
   // casting to a TV (cast.ts)
   ...Object.fromEntries(
     ['cast-find', 'cast-connect', 'cast-load', 'cast-command', 'cast-stop'].map((channel) => [
@@ -122,6 +131,7 @@ export const ipcRenderer = {
   on: (channel: string, listener: Listener) => {
     if (!listeners.has(channel)) listeners.set(channel, new Set());
     listeners.get(channel)!.add(listener);
+    if (channel === 'download-network') import('./downloads').then((m) => m.watchDownloads(emit));
     return ipcRenderer;
   },
   once: (channel: string, listener: Listener) => {

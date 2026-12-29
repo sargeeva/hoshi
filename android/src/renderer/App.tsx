@@ -1,4 +1,5 @@
 import { continueWatching } from '../modules/continueWatching';
+import { startDownloads } from '../modules/downloads';
 import { installDragScroll } from '../modules/dragScroll';
 import { installFullTitles } from '../modules/fullTitle';
 import '..//styles/components.css';
@@ -92,6 +93,7 @@ export const ViewerIdContext = createContext<number | null>(null);
 installDragScroll();
 installFullTitles();
 watchForUpdates();
+startDownloads();
 
 export default function App() {
   const [logged] = useState<boolean>(STORE.get('logged') as boolean);

@@ -1,20 +1,84 @@
-/* progress around / instead of the download icon */
-.download-ring {
-  width: 20px;
-  height: 20px;
-  transform: rotate(-90deg);
+/* the progress bar, everywhere */
+.download-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
-.download-ring circle {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.22);
-  stroke-width: 2.5;
+.download-bar > div {
+  position: relative;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: var(--color-important);
+  transition: width 0.4s linear;
 }
 
-.download-ring circle.done {
-  stroke: var(--color-important);
-  stroke-linecap: round;
-  transition: stroke-dasharray 0.4s linear;
+/* a light passing over it: it's still going */
+.download-bar.running > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-100%);
+  animation: download-shine 1.8s ease-in-out infinite;
+}
+
+/* nothing to count yet */
+.download-bar.unknown > div {
+  width: 35%;
+  transition: none;
+  animation: download-search 1.4s ease-in-out infinite;
+}
+
+.download-bar.unknown > div::after {
+  display: none;
+}
+
+@keyframes download-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes download-search {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-bar.running > div::after,
+  .download-bar.unknown > div {
+    animation: none;
+  }
+}
+
+/* on the button */
+.list-status-trigger .download-status {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 168px;
+  text-align: left;
+  line-height: 1;
+}
+
+.download-status small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--font-2);
+}
+
+.download-status .download-bar {
+  grid-column: 1 / -1;
+  height: 5px;
 }
 
 .download-button .list-status-label {
@@ -29,6 +93,49 @@
 }
 
 /* its menu */
+.download-button .list-status-menu {
+  min-width: 300px;
+}
+
+.download-now {
+  margin: 2px 4px 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.download-now p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 9px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  color: var(--font-1);
+}
+
+.download-now p span,
+.download-now small {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--font-3);
+}
+
+.download-now small {
+  display: block;
+  margin-top: 8px;
+}
+
+/* the bar goes under the row's text */
+.download-episodes button.busy {
+  flex-wrap: wrap;
+}
+
+.download-episodes button.busy .download-bar {
+  flex: 0 0 100%;
+  height: 4px;
+}
+
 .list-status-menu .download-go {
   margin-left: auto;
   font-size: 0.75rem;
@@ -47,7 +154,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-width: 240px;
+  min-width: 300px;
   max-height: min(340px, 45vh);
   margin-top: 4px;
   padding-top: 4px;
@@ -140,6 +247,34 @@
   color: var(--color-warning);
 }
 
+.episode-entry .episode-progress {
+  margin-top: auto;
+}
+
+.episode-entry .episode-progress span {
+  display: block;
+  margin-bottom: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--font-2);
+}
+
+.episode-entry .episode-progress.failed span {
+  color: var(--color-warning);
+}
+
+.episode-entry .episode-content:has(.episode-progress) {
+  min-width: 0;
+}
+
+/* room for it */
+.anime-page .episodes-section .episode-entry .episode-content:has(.episode-progress) .description {
+  -webkit-line-clamp: 2;
+}
+
 .episode-entry:has(.episode-download) .episode-content .title {
   padding-right: 40px;
 }
@@ -184,17 +319,7 @@
 }
 
 .download-row .download-bar {
-  height: 4px;
-  margin-top: 6px;
-  border-radius: 2px;
-  overflow: hidden;
-  background-color: var(--color-3);
-}
-
-.download-row .download-bar div {
-  height: 100%;
-  background-color: var(--color-important);
-  transition: width 0.4s linear;
+  margin-top: 8px;
 }
 
 .download-row > button {
@@ -215,4 +340,140 @@
 /* picking one again takes it out */
 .list-status-menu .download-languages button.active {
   cursor: pointer;
+}
+
+/* phone: what's downloaded */
+.downloaded-section {
+  margin-bottom: 26px;
+}
+
+.downloaded-section > p {
+  margin: -4px 0 12px;
+  color: var(--font-3);
+}
+
+.downloaded-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-extra .downloaded-list {
+  padding: 4px 14px 16px;
+}
+
+.downloaded-anime {
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--color-2);
+}
+
+.settings-extra .downloaded-anime {
+  background-color: var(--color-3);
+}
+
+.downloaded-anime button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--font-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.downloaded-anime .downloaded-head {
+  width: 100%;
+  padding: 10px 16px 10px 10px;
+}
+
+.downloaded-head img,
+.downloaded-no-cover {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 64px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.downloaded-no-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-4);
+  color: var(--font-3);
+}
+
+.downloaded-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.downloaded-text b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.downloaded-text > span,
+.downloaded-episode small {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--font-3);
+}
+
+.downloaded-text > span {
+  display: block;
+  margin-top: 4px;
+}
+
+.downloaded-arrow {
+  color: var(--font-3);
+  transition: transform 0.2s;
+}
+
+.downloaded-anime.open .downloaded-arrow {
+  transform: rotate(180deg);
+}
+
+.downloaded-episodes {
+  padding: 0 6px 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.downloaded-episode {
+  display: flex;
+}
+
+.downloaded-episode > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.downloaded-episode > button:first-child svg {
+  color: var(--color-important);
+}
+
+.downloaded-episode small {
+  margin-left: auto;
+}
+
+.downloaded-anime .downloaded-delete {
+  justify-content: center;
+  width: 50px;
+  color: var(--font-3);
+}
+
+.downloaded-anime .downloaded-all {
+  justify-content: center;
+  width: 100%;
+  color: var(--color-warning);
 }

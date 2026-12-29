@@ -6,6 +6,7 @@ import { AuthContext } from '../App';
 import AnimeSection from '../components/AnimeSection';
 import Slideshow from '../components/Slideshow';
 import Store from 'electron-store'
+import { DownloadedSection } from '../components/DownloadedList';
 import Heading from '../components/Heading';
 
 const STORE = new Store()
@@ -44,6 +45,7 @@ const Tab1: React.FC<Tab1Props> = ({
         <main>
           {STORE.get('light_mode') as boolean && <Heading text="Discover" />}
 
+          <DownloadedSection offlineOnly />
           <Slideshow listAnimeData={trendingAnime} />
 
           <div className="section-container">

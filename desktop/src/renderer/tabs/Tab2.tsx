@@ -12,6 +12,7 @@ import { MediaListStatus } from '../../types/anilistGraphQLTypes';
 import { ViewerIdContext } from '../App';
 import AnimeEntry from '../components/AnimeEntry';
 import AnimeSection from '../components/AnimeSection';
+import { DownloadedSection } from '../components/DownloadedList';
 import Heading from '../components/Heading';
 import Select from '../components/Select';
 import { ListStatusMenu } from '../components/ListStatusMenu';
@@ -366,6 +367,7 @@ const Tab2: React.FC<Tab2Props> = ({ currentListAnime, planningListAnime, clicke
       <div className="main-container lifted">
         <main>
           <Heading text="Library" />
+          <DownloadedSection />
           <div className="section-container">
             {/* the full list first: switching its tabs (Watching, Plan to
                 Watch...) no longer shifts the page under the rows above */}

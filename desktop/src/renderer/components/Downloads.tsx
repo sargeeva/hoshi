@@ -7,6 +7,7 @@ import {
   faClosedCaptioning,
   faDownload,
   faFolderOpen,
+  faTrash,
   faTriangleExclamation,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
@@ -17,6 +18,8 @@ import toast from 'react-hot-toast';
 
 import {
   cancelDownloads,
+  checkNetwork,
+  deleteDownloads,
   downloadEpisodes,
   DownloadItem,
   DOWNLOADS_EVENT,
@@ -25,6 +28,7 @@ import {
   getDownloads,
   isDownloaded,
   isOffline,
+  isWaitingForWifi,
   keptOf,
   openDownloadFolder,
   refreshDownloads,
@@ -36,9 +40,13 @@ import {
   getDownloadFolder,
   getDownloadQuality,
   isDownloadsOn,
+  isPhone,
+  isWifiOnly,
+  PLAY_CHOICE_EVENT,
   setDownloadFolder,
   setDownloadQuality,
   setDownloadsOn,
+  setWifiOnly,
 } from '../../modules/downloadSettings';
 import {
   getDownloadSubtitles,
@@ -49,14 +57,14 @@ import {
 } from '../../modules/downloadSubtitles';
 import { TORRENT_SOURCE_FLAG } from '../../modules/providers/custom';
 import { Media } from '../../types/anilistGraphQLTypes';
+import { DownloadedList, plural, sizeText } from './DownloadedList';
 import { CheckboxElement, Disclosure, Element, Extra, Group, SelectElement } from './SettingsKit';
 import { useTopLayer } from './useTopLayer';
 
 /** Downloads (Settings > Experiments): the anime page's buttons and the settings */
 
 const STORE = new Store();
-/** sent by the Sub / Dub and source pickers */
-export const PLAY_CHOICE_EVENT = 'play-choice';
+export { PLAY_CHOICE_EVENT };
 /** torrents can't be downloaded this way: no buttons while they're the source */
 const isOffered = () => isDownloadsOn() && STORE.get('source_flag') !== TORRENT_SOURCE_FLAG;
 
@@ -69,34 +77,38 @@ const useRefresh = (...events: string[]) => {
   }, []);
 };
 
-const sizeText = (bytes: number) =>
-  bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
-
 const stateText = (item: DownloadItem) => {
   const kept = Math.floor(keptOf(item) * 100);
   const saved = kept ? ` · ${kept}% saved` : '';
   if (item.state === 'failed') return `${item.error ?? 'Failed'}${saved}`;
-  if (item.state === 'waiting') return `${isOffline() ? 'Waiting for the internet' : 'Waiting'}${saved}`;
+  if (item.state === 'waiting') {
+    const reason = isOffline() ? 'Waiting for the internet' : isWaitingForWifi() ? 'Waiting for Wi-Fi' : 'Waiting';
+    return `${reason}${saved}`;
+  }
   if (item.state === 'finding') return 'Finding a stream...';
   const size = item.bytes ? ` · ${sizeText(item.bytes)}` : '';
   return `${Math.floor(item.done * 100)}%${size}`;
 };
 
-const Ring: React.FC<{ done: number }> = ({ done }) => (
-  <svg className="download-ring" viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx="10" cy="10" r="8" />
-    {done > 0 && (
-      <circle
-        className="done"
-        cx="10"
-        cy="10"
-        r="8"
-        pathLength={100}
-        strokeDasharray={`${Math.max(4, done * 100)} 100`}
-      />
-    )}
-  </svg>
-);
+/** how far it is; keeps moving while there's nothing to count yet */
+const Bar: React.FC<{ item: DownloadItem }> = ({ item }) => {
+  // waiting with nothing saved yet: the text says enough
+  if (item.state === 'waiting' && !keptOf(item)) return null;
+  const running = item.state === 'downloading';
+  const done = running ? item.done : keptOf(item);
+  const unknown = item.state === 'finding' || (running && !item.done);
+  return (
+    <div
+      className={`download-bar ${unknown ? 'unknown' : ''} ${running ? 'running' : ''}`}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={unknown ? undefined : Math.floor(done * 100)}
+    >
+      <div style={unknown ? undefined : { width: `${done * 100}%` }} />
+    </div>
+  );
+};
 
 /** which subtitles are saved with an episode: all, none or some languages */
 const SubtitleChoices: React.FC = () => {
@@ -126,8 +138,6 @@ const SubtitleChoices: React.FC = () => {
     </>
   );
 };
-
-const plural = (count: number) => `${count} episode${count === 1 ? '' : 's'}`;
 
 /** next to Watch: this episode or everything that's out, as Sub or Dub (whichever is chosen) */
 export const DownloadButton: React.FC<{
@@ -205,9 +215,13 @@ export const DownloadButton: React.FC<{
       >
         {active ? (
           <>
-            <Ring done={active.done} />
-            <span className="list-status-label">
-              {mine.length > 1 ? `${mine.length} left` : `${Math.floor(active.done * 100)}%`}
+            <FontAwesomeIcon icon={faDownload} />
+            <span className="list-status-label download-status">
+              <span>
+                Ep. {active.episode} · {active.state === 'downloading' ? `${Math.floor(active.done * 100)}%` : 'Waiting'}
+              </span>
+              {mine.length > 1 && <small>{mine.length - 1} more</small>}
+              <Bar item={active} />
             </span>
           </>
         ) : ready ? (
@@ -245,6 +259,7 @@ export const DownloadButton: React.FC<{
                   return (
                     <button
                       key={number}
+                      className={busy ? 'busy' : ''}
                       data-episode={number}
                       disabled={there}
                       title={busy ? 'Click to cancel' : undefined}
@@ -253,13 +268,16 @@ export const DownloadButton: React.FC<{
                       <span>Episode {number}</span>
                       <span className="download-count">
                         {there && 'Downloaded'}
-                        {busy && (item.state === 'downloading' ? `${Math.floor(item.done * 100)}%` : 'Waiting')}
+                        {busy && stateText(item)}
                         {item?.state === 'failed' && 'Failed'}
                       </span>
                       {there ? (
                         <FontAwesomeIcon className="download-there" icon={faCheck} />
                       ) : busy ? (
-                        <Ring done={item.done} />
+                        <>
+                          <FontAwesomeIcon icon={faXmark} />
+                          <Bar item={item} />
+                        </>
                       ) : (
                         <FontAwesomeIcon icon={faDownload} />
                       )}
@@ -271,6 +289,16 @@ export const DownloadButton: React.FC<{
           ) : (
             <div className="list-status-menu" onClick={(event) => event.stopPropagation()}>
               <p className="list-status-menu-title">Download · {kind}</p>
+              {active && (
+                <div className="download-now">
+                  <p>
+                    <b>Episode {active.episode}</b>
+                    <span>{stateText(active)}</span>
+                  </p>
+                  <Bar item={active} />
+                  {mine.length > 1 && <small>{plural(mine.length - 1)} after this one</small>}
+                </div>
+              )}
               {all.length > 0 && (
                 <button onClick={() => setPicking('episodes')}>
                   <FontAwesomeIcon icon={faDownload} />
@@ -313,7 +341,7 @@ export const DownloadButton: React.FC<{
                 </>
               )}
               {(mine.length > 0 || anyFiles) && <div className="list-status-menu-divider" />}
-              {anyFiles && (
+              {anyFiles && !isPhone && (
                 <button
                   onClick={() => {
                     setOpen(false);
@@ -322,6 +350,19 @@ export const DownloadButton: React.FC<{
                 >
                   <FontAwesomeIcon icon={faFolderOpen} />
                   <span>Open the folder</span>
+                </button>
+              )}
+              {anyFiles && isPhone && (
+                <button
+                  className="danger"
+                  onClick={() => {
+                    setOpen(false);
+                    if (window.confirm(`Delete the downloaded episodes (${kind}) from this phone?`)) deleteDownloads(id, dubbed);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faTrash} />
+                  <span>Delete downloaded</span>
+                  <span className="download-count">{plural(has.length)}</span>
                 </button>
               )}
               {mine.length > 0 && (
@@ -377,8 +418,22 @@ export const EpisodeDownload: React.FC<{ media: Media; episode: number }> = ({ m
         else downloadEpisodes(media, [episode], dubbed);
       }}
     >
-      {busy ? <Ring done={item.done} /> : <FontAwesomeIcon icon={failed ? faTriangleExclamation : faDownload} />}
+      {busy ? <FontAwesomeIcon icon={faXmark} /> : <FontAwesomeIcon icon={failed ? faTriangleExclamation : faDownload} />}
     </button>
+  );
+};
+
+/** under an episode's description, while it's in the list */
+export const EpisodeDownloadProgress: React.FC<{ media: Media; episode: number }> = ({ media, episode }) => {
+  useRefresh(DOWNLOADS_EVENT, PLAY_CHOICE_EVENT);
+  const item =
+    isOffered() && media.id ? getDownloadItem(media.id as number, episode, STORE.get('dubbed') === true) : undefined;
+  if (!item) return null;
+  return (
+    <div className={`episode-progress ${item.state === 'failed' ? 'failed' : ''}`}>
+      <span title={stateText(item)}>{stateText(item)}</span>
+      <Bar item={item} />
+    </div>
   );
 };
 
@@ -388,6 +443,8 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
   const [on, setOn] = useState<boolean>(isDownloadsOn);
   const [folder, setFolder] = useState<string>('');
   const [quality, setQuality] = useState<number>(getDownloadQuality);
+  const [wifiOnly, setWifi] = useState<boolean>(isWifiOnly);
+  const [free, setFree] = useState<number | null>(null);
 
   useEffect(() => {
     getDownloadFolder()
@@ -400,6 +457,17 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
   const downloads = getDownloads();
   const episodes = downloads.flatMap((a) => a.episodes);
   const total = episodes.reduce((sum, e) => sum + e.size, 0);
+
+  useEffect(() => {
+    if (!on || !isPhone) return;
+    // eslint-disable-next-line global-require
+    require('electron')
+      .ipcRenderer.invoke('downloads-free')
+      .then(setFree)
+      .catch(() => {});
+  }, [on, total]);
+
+  const freeText = free === null ? '' : ` ${sizeText(free)} free on this phone.`;
 
   const toggle = async () => {
     if (
@@ -431,12 +499,29 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
     <Group title="Downloads">
       <CheckboxElement
         label="Download episodes"
-        hint='Adds a download button to anime pages. Once something is downloaded you can pick "Local" as the source. Follows your Sub / Dub choice.'
+        hint={`Adds a download button to anime pages. ${
+          isPhone
+            ? 'Watch them without the internet from your Library. Downloads go on when you leave Hoshi; if you swipe it away, they continue the next time you open it.'
+            : 'Once something is downloaded you can pick "Local" as the source.'
+        } Follows your Sub / Dub choice.`}
         keywords="local offline save season"
         checked={on}
         onChange={toggle}
       />
-      {on && (
+      {on && isPhone && (
+        <CheckboxElement
+          label="Download on Wi-Fi only"
+          hint="Waits while you're on mobile data."
+          keywords="cellular network"
+          checked={wifiOnly}
+          onChange={() => {
+            setWifiOnly(!wifiOnly);
+            setWifi(!wifiOnly);
+            checkNetwork();
+          }}
+        />
+      )}
+      {on && !isPhone && (
         <Element label="Download folder" hint={folder} keywords="path location">
           <div className="custom-source-actions">
             <button onClick={() => openDownloadFolder()}>Open</button>
@@ -480,10 +565,17 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
           keywords="space size"
           hint={
             episodes.length
-              ? `${plural(episodes.length)} of ${new Set(downloads.map((a) => a.id)).size} anime, ${sizeText(total)}. Delete them in the folder to free up space.`
-              : 'Nothing yet.'
+              ? `${plural(episodes.length)} of ${new Set(downloads.map((a) => a.id)).size} anime, ${sizeText(total)}.${
+                  isPhone ? freeText : ' Delete them in the folder to free up space.'
+                }`
+              : `Nothing yet.${freeText}`
           }
         />
+      )}
+      {on && isPhone && episodes.length > 0 && (
+        <Extra keywords="downloaded delete">
+          <DownloadedList />
+        </Extra>
       )}
       {on && queue.length > 0 && (
         <Extra keywords="download queue">
@@ -495,11 +587,7 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
                     {item.title} · Episode {item.episode} ({item.dubbed ? 'Dub' : 'Sub'})
                   </p>
                   <span>{stateText(item)}</span>
-                  {item.state === 'downloading' && (
-                    <div className="download-bar">
-                      <div style={{ width: `${item.done * 100}%` }} />
-                    </div>
-                  )}
+                  <Bar item={item} />
                 </div>
                 {item.state === 'failed' && <button onClick={() => retryDownload(item)}>Try again</button>}
                 <button

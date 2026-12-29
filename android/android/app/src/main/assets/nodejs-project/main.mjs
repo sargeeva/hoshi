@@ -2401,8 +2401,8 @@ var require_throughput = __commonJS({
 // node_modules/unordered-array-remove/index.js
 var require_unordered_array_remove = __commonJS({
   "node_modules/unordered-array-remove/index.js"(exports, module) {
-    module.exports = remove;
-    function remove(arr, i2) {
+    module.exports = remove2;
+    function remove2(arr, i2) {
       if (i2 >= arr.length || i2 < 0) return;
       var last = arr.pop();
       if (i2 < arr.length) {
@@ -2472,17 +2472,17 @@ var require_piece_length = __commonJS({
 var require_is_file = __commonJS({
   "node_modules/is-file/index.js"(exports, module) {
     "use strict";
-    var fs6 = __require("fs");
-    module.exports = function isFile2(path6, cb) {
-      if (!cb) return isFileSync(path6);
-      fs6.stat(path6, function(err, stats) {
+    var fs9 = __require("fs");
+    module.exports = function isFile2(path9, cb) {
+      if (!cb) return isFileSync(path9);
+      fs9.stat(path9, function(err, stats) {
         if (err) return cb(err);
         return cb(null, stats.isFile());
       });
     };
     module.exports.sync = isFileSync;
-    function isFileSync(path6) {
-      return fs6.existsSync(path6) && fs6.statSync(path6).isFile();
+    function isFileSync(path9) {
+      return fs9.existsSync(path9) && fs9.statSync(path9).isFile();
     }
   }
 });
@@ -3235,9 +3235,9 @@ var require_decode = __commonJS({
 var require_encoding_length = __commonJS({
   "node_modules/k-rpc-socket/node_modules/bencode/lib/encoding-length.js"(exports, module) {
     var { digitCount: digitCount2, getType: getType2 } = require_util();
-    function listLength2(list) {
+    function listLength2(list2) {
       let length = 1 + 1;
-      for (const value of list) {
+      for (const value of list2) {
         length += encodingLength3(value);
       }
       return length;
@@ -3338,9 +3338,9 @@ var require_k_rpc_socket = __commonJS({
       this._tick = 0;
       this._ids = [];
       this._reqs = [];
-      this._timer = setInterval(check, Math.floor(this.timeout / 4));
+      this._timer = setInterval(check2, Math.floor(this.timeout / 4));
       events2.EventEmitter.call(this);
-      function check() {
+      function check2() {
         var missing = self2.inflight;
         if (!missing) return;
         for (var i2 = 0; i2 < self2._reqs.length; i2++) {
@@ -4136,12 +4136,12 @@ var require_record_cache = __commonJS({
     function toString(record) {
       return b4a.isBuffer(record) ? b4a.toString(record, "hex") : record;
     }
-    function swap(list, a, b) {
-      var tmp = list[a];
+    function swap(list2, a, b) {
+      var tmp = list2[a];
       tmp.index = b;
-      list[b].index = a;
-      list[a] = list[b];
-      list[b] = tmp;
+      list2[b].index = a;
+      list2[a] = list2[b];
+      list2[b] = tmp;
     }
   }
 });
@@ -12310,11 +12310,11 @@ var require_err_code = __commonJS({
 // node_modules/speed-limiter/lib/utils.js
 var require_utils = __commonJS({
   "node_modules/speed-limiter/lib/utils.js"(exports, module) {
-    function wait(time) {
+    function wait2(time) {
       return new Promise((resolve2) => setTimeout(resolve2, time));
     }
     module.exports = {
-      wait
+      wait: wait2
     };
   }
 });
@@ -12654,7 +12654,7 @@ var require_throttle = __commonJS({
   "node_modules/speed-limiter/lib/throttle.js"(exports, module) {
     var { EventEmitter: EventEmitter17 } = __require("events");
     var { Transform: Transform2 } = require_streamx();
-    var { wait } = require_utils();
+    var { wait: wait2 } = require_utils();
     var Throttle = class extends Transform2 {
       constructor(opts = {}) {
         super();
@@ -12730,7 +12730,7 @@ var require_throttle = __commonJS({
           if (this._areBothEnabled()) {
             try {
               while (this._group.getRate() === 0 && !this._destroyed && this._areBothEnabled()) {
-                await wait(1e3);
+                await wait2(1e3);
                 if (this._destroyed) return;
               }
               if (this._areBothEnabled() && !this._group.bucket.tryRemoveTokens(slice.length)) {
@@ -12777,8 +12777,8 @@ var require_windows = __commonJS({
   "node_modules/isexe/windows.js"(exports, module) {
     module.exports = isexe;
     isexe.sync = sync2;
-    var fs6 = __require("fs");
-    function checkPathExt(path6, options) {
+    var fs9 = __require("fs");
+    function checkPathExt(path9, options) {
       var pathext = options.pathExt !== void 0 ? options.pathExt : process.env.PATHEXT;
       if (!pathext) {
         return true;
@@ -12789,25 +12789,25 @@ var require_windows = __commonJS({
       }
       for (var i2 = 0; i2 < pathext.length; i2++) {
         var p = pathext[i2].toLowerCase();
-        if (p && path6.substr(-p.length).toLowerCase() === p) {
+        if (p && path9.substr(-p.length).toLowerCase() === p) {
           return true;
         }
       }
       return false;
     }
-    function checkStat(stat2, path6, options) {
+    function checkStat(stat2, path9, options) {
       if (!stat2.isSymbolicLink() && !stat2.isFile()) {
         return false;
       }
-      return checkPathExt(path6, options);
+      return checkPathExt(path9, options);
     }
-    function isexe(path6, options, cb) {
-      fs6.stat(path6, function(er, stat2) {
-        cb(er, er ? false : checkStat(stat2, path6, options));
+    function isexe(path9, options, cb) {
+      fs9.stat(path9, function(er, stat2) {
+        cb(er, er ? false : checkStat(stat2, path9, options));
       });
     }
-    function sync2(path6, options) {
-      return checkStat(fs6.statSync(path6), path6, options);
+    function sync2(path9, options) {
+      return checkStat(fs9.statSync(path9), path9, options);
     }
   }
 });
@@ -12817,14 +12817,14 @@ var require_mode = __commonJS({
   "node_modules/isexe/mode.js"(exports, module) {
     module.exports = isexe;
     isexe.sync = sync2;
-    var fs6 = __require("fs");
-    function isexe(path6, options, cb) {
-      fs6.stat(path6, function(er, stat2) {
+    var fs9 = __require("fs");
+    function isexe(path9, options, cb) {
+      fs9.stat(path9, function(er, stat2) {
         cb(er, er ? false : checkStat(stat2, options));
       });
     }
-    function sync2(path6, options) {
-      return checkStat(fs6.statSync(path6), options);
+    function sync2(path9, options) {
+      return checkStat(fs9.statSync(path9), options);
     }
     function checkStat(stat2, options) {
       return stat2.isFile() && checkMode(stat2, options);
@@ -12848,7 +12848,7 @@ var require_mode = __commonJS({
 // node_modules/isexe/index.js
 var require_isexe = __commonJS({
   "node_modules/isexe/index.js"(exports, module) {
-    var fs6 = __require("fs");
+    var fs9 = __require("fs");
     var core;
     if (process.platform === "win32" || global.TESTING_WINDOWS) {
       core = require_windows();
@@ -12857,7 +12857,7 @@ var require_isexe = __commonJS({
     }
     module.exports = isexe;
     isexe.sync = sync2;
-    function isexe(path6, options, cb) {
+    function isexe(path9, options, cb) {
       if (typeof options === "function") {
         cb = options;
         options = {};
@@ -12867,7 +12867,7 @@ var require_isexe = __commonJS({
           throw new TypeError("callback not provided");
         }
         return new Promise(function(resolve2, reject) {
-          isexe(path6, options || {}, function(er, is) {
+          isexe(path9, options || {}, function(er, is) {
             if (er) {
               reject(er);
             } else {
@@ -12876,7 +12876,7 @@ var require_isexe = __commonJS({
           });
         });
       }
-      core(path6, options || {}, function(er, is) {
+      core(path9, options || {}, function(er, is) {
         if (er) {
           if (er.code === "EACCES" || options && options.ignoreErrors) {
             er = null;
@@ -12886,9 +12886,9 @@ var require_isexe = __commonJS({
         cb(er, is);
       });
     }
-    function sync2(path6, options) {
+    function sync2(path9, options) {
       try {
-        return core.sync(path6, options || {});
+        return core.sync(path9, options || {});
       } catch (er) {
         if (options && options.ignoreErrors || er.code === "EACCES") {
           return false;
@@ -12904,7 +12904,7 @@ var require_isexe = __commonJS({
 var require_which = __commonJS({
   "node_modules/which/which.js"(exports, module) {
     var isWindows = process.platform === "win32" || process.env.OSTYPE === "cygwin" || process.env.OSTYPE === "msys";
-    var path6 = __require("path");
+    var path9 = __require("path");
     var COLON2 = isWindows ? ";" : ":";
     var isexe = require_isexe();
     var getNotFoundError = (cmd) => Object.assign(new Error(`not found: ${cmd}`), { code: "ENOENT" });
@@ -12942,7 +12942,7 @@ var require_which = __commonJS({
           return opt.all && found.length ? resolve2(found) : reject(getNotFoundError(cmd));
         const ppRaw = pathEnv[i2];
         const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
-        const pCmd = path6.join(pathPart, cmd);
+        const pCmd = path9.join(pathPart, cmd);
         const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
         resolve2(subStep(p, i2, 0));
       });
@@ -12969,7 +12969,7 @@ var require_which = __commonJS({
       for (let i2 = 0; i2 < pathEnv.length; i2++) {
         const ppRaw = pathEnv[i2];
         const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
-        const pCmd = path6.join(pathPart, cmd);
+        const pCmd = path9.join(pathPart, cmd);
         const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
         for (let j = 0; j < pathExt.length; j++) {
           const cur = p + pathExt[j];
@@ -13017,7 +13017,7 @@ var require_path_key = __commonJS({
 var require_resolveCommand = __commonJS({
   "node_modules/cross-spawn/lib/util/resolveCommand.js"(exports, module) {
     "use strict";
-    var path6 = __require("path");
+    var path9 = __require("path");
     var which = require_which();
     var getPathKey = require_path_key();
     function getPathExt(env) {
@@ -13039,7 +13039,7 @@ var require_resolveCommand = __commonJS({
       try {
         resolved = which.sync(parsed.command, {
           path: env[getPathKey({ env })],
-          pathExt: withoutPathExt ? path6.delimiter : getPathExt(env)
+          pathExt: withoutPathExt ? path9.delimiter : getPathExt(env)
         });
       } catch (e2) {
       } finally {
@@ -13048,7 +13048,7 @@ var require_resolveCommand = __commonJS({
         }
       }
       if (resolved) {
-        resolved = path6.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved);
+        resolved = path9.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved);
       }
       return resolved;
     }
@@ -13135,8 +13135,8 @@ var require_shebang_command = __commonJS({
       if (!match) {
         return null;
       }
-      const [path6, argument] = match[0].replace(/#! ?/, "").split(" ");
-      const binary = path6.split("/").pop();
+      const [path9, argument] = match[0].replace(/#! ?/, "").split(" ");
+      const binary = path9.split("/").pop();
       if (binary === "env") {
         return argument;
       }
@@ -13149,20 +13149,20 @@ var require_shebang_command = __commonJS({
 var require_readShebang = __commonJS({
   "node_modules/cross-spawn/lib/util/readShebang.js"(exports, module) {
     "use strict";
-    var fs6 = __require("fs");
+    var fs9 = __require("fs");
     var shebangCommand = require_shebang_command();
     function readShebang(command) {
       const size = 150;
       const buffer = Buffer.alloc(size);
       let fd;
       try {
-        fd = fs6.openSync(command, "r");
-        fs6.readSync(fd, buffer, 0, size, 0);
+        fd = fs9.openSync(command, "r");
+        fs9.readSync(fd, buffer, 0, size, 0);
       } catch (e2) {
       } finally {
         if (fd !== void 0) {
           try {
-            fs6.closeSync(fd);
+            fs9.closeSync(fd);
           } catch (e2) {
           }
         }
@@ -13177,7 +13177,7 @@ var require_readShebang = __commonJS({
 var require_parse = __commonJS({
   "node_modules/cross-spawn/lib/parse.js"(exports, module) {
     "use strict";
-    var path6 = __require("path");
+    var path9 = __require("path");
     var resolveCommand = require_resolveCommand();
     var escape2 = require_escape();
     var readShebang = require_readShebang();
@@ -13211,9 +13211,9 @@ var require_parse = __commonJS({
       const commandFile = detectShebang(parsed);
       const needsShell = !isExecutableRegExp.test(commandFile);
       if (parsed.options.forceShell || needsShell) {
-        parsed.command = path6.normalize(parsed.command);
+        parsed.command = path9.normalize(parsed.command);
         if (isBatchFile(parsed, commandFile)) {
-          parsed.command = escape2.batchCommand(commandFile ? path6.normalize(commandFile) : parsed.command);
+          parsed.command = escape2.batchCommand(commandFile ? path9.normalize(commandFile) : parsed.command);
           parsed.args = parsed.args.map((arg2) => escape2.batchArgument(arg2));
         } else {
           parsed.command = escape2.command(parsed.command);
@@ -13407,14 +13407,14 @@ var require_signal_exit = __commonJS({
         if (opts && opts.alwaysLast) {
           ev = "afterexit";
         }
-        var remove = function() {
+        var remove2 = function() {
           emitter.removeListener(ev, cb);
           if (emitter.listeners("exit").length === 0 && emitter.listeners("afterexit").length === 0) {
             unload();
           }
         };
         emitter.on(ev, cb);
-        return remove;
+        return remove2;
       };
       unload = function unload2() {
         if (!loaded || !processOk(global.process)) {
@@ -13633,7 +13633,7 @@ var require_merge_stream = __commonJS({
       output.setMaxListeners(0);
       output.add = add;
       output.isEmpty = isEmpty;
-      output.on("unpipe", remove);
+      output.on("unpipe", remove2);
       Array.prototype.slice.call(arguments).forEach(add);
       return output;
       function add(source) {
@@ -13642,7 +13642,7 @@ var require_merge_stream = __commonJS({
           return this;
         }
         sources.push(source);
-        source.once("end", remove.bind(null, source));
+        source.once("end", remove2.bind(null, source));
         source.once("error", output.emit.bind(output, "error"));
         source.pipe(output, { end: false });
         return this;
@@ -13650,7 +13650,7 @@ var require_merge_stream = __commonJS({
       function isEmpty() {
         return sources.length == 0;
       }
-      function remove(source) {
+      function remove2(source) {
         sources = sources.filter(function(it) {
           return it !== source;
         });
@@ -14136,7 +14136,7 @@ var require_XMLElement = __commonJS({
       XMLNamedNodeMap = require_XMLNamedNodeMap();
       module.exports = XMLElement = (function(superClass) {
         extend(XMLElement2, superClass);
-        function XMLElement2(parent, name, attributes) {
+        function XMLElement2(parent, name, attributes2) {
           var child, j, len, ref1;
           XMLElement2.__super__.constructor.call(this, parent);
           if (name == null) {
@@ -14146,8 +14146,8 @@ var require_XMLElement = __commonJS({
           this.type = NodeType.Element;
           this.attribs = {};
           this.schemaTypeInfo = null;
-          if (attributes != null) {
-            this.attribute(attributes);
+          if (attributes2 != null) {
+            this.attribute(attributes2);
           }
           if (parent.type === NodeType.Document) {
             this.isRoot = true;
@@ -15392,18 +15392,18 @@ var require_XMLNode = __commonJS({
           }
           return results;
         };
-        XMLNode2.prototype.element = function(name, attributes, text) {
+        XMLNode2.prototype.element = function(name, attributes2, text) {
           var childNode, item, j, k, key, lastChild, len, len1, ref2, ref3, val;
           lastChild = null;
-          if (attributes === null && text == null) {
-            ref2 = [{}, null], attributes = ref2[0], text = ref2[1];
+          if (attributes2 === null && text == null) {
+            ref2 = [{}, null], attributes2 = ref2[0], text = ref2[1];
           }
-          if (attributes == null) {
-            attributes = {};
+          if (attributes2 == null) {
+            attributes2 = {};
           }
-          attributes = getValue(attributes);
-          if (!isObject2(attributes)) {
-            ref3 = [attributes, text], text = ref3[0], attributes = ref3[1];
+          attributes2 = getValue(attributes2);
+          if (!isObject2(attributes2)) {
+            ref3 = [attributes2, text], text = ref3[0], attributes2 = ref3[1];
           }
           if (name != null) {
             name = getValue(name);
@@ -15462,7 +15462,7 @@ var require_XMLNode = __commonJS({
             } else if (!this.options.ignoreDecorators && this.stringify.convertPIKey && name.indexOf(this.stringify.convertPIKey) === 0) {
               lastChild = this.instruction(name.substr(this.stringify.convertPIKey.length), text);
             } else {
-              lastChild = this.node(name, attributes, text);
+              lastChild = this.node(name, attributes2, text);
             }
           }
           if (lastChild == null) {
@@ -15470,11 +15470,11 @@ var require_XMLNode = __commonJS({
           }
           return lastChild;
         };
-        XMLNode2.prototype.insertBefore = function(name, attributes, text) {
+        XMLNode2.prototype.insertBefore = function(name, attributes2, text) {
           var child, i2, newChild, refChild, removed;
           if (name != null ? name.type : void 0) {
             newChild = name;
-            refChild = attributes;
+            refChild = attributes2;
             newChild.setParent(this);
             if (refChild) {
               i2 = children.indexOf(refChild);
@@ -15491,19 +15491,19 @@ var require_XMLNode = __commonJS({
             }
             i2 = this.parent.children.indexOf(this);
             removed = this.parent.children.splice(i2);
-            child = this.parent.element(name, attributes, text);
+            child = this.parent.element(name, attributes2, text);
             Array.prototype.push.apply(this.parent.children, removed);
             return child;
           }
         };
-        XMLNode2.prototype.insertAfter = function(name, attributes, text) {
+        XMLNode2.prototype.insertAfter = function(name, attributes2, text) {
           var child, i2, removed;
           if (this.isRoot) {
             throw new Error("Cannot insert elements at root level. " + this.debugInfo(name));
           }
           i2 = this.parent.children.indexOf(this);
           removed = this.parent.children.splice(i2 + 1);
-          child = this.parent.element(name, attributes, text);
+          child = this.parent.element(name, attributes2, text);
           Array.prototype.push.apply(this.parent.children, removed);
           return child;
         };
@@ -15516,17 +15516,17 @@ var require_XMLNode = __commonJS({
           [].splice.apply(this.parent.children, [i2, i2 - i2 + 1].concat(ref2 = [])), ref2;
           return this.parent;
         };
-        XMLNode2.prototype.node = function(name, attributes, text) {
+        XMLNode2.prototype.node = function(name, attributes2, text) {
           var child, ref2;
           if (name != null) {
             name = getValue(name);
           }
-          attributes || (attributes = {});
-          attributes = getValue(attributes);
-          if (!isObject2(attributes)) {
-            ref2 = [attributes, text], text = ref2[0], attributes = ref2[1];
+          attributes2 || (attributes2 = {});
+          attributes2 = getValue(attributes2);
+          if (!isObject2(attributes2)) {
+            ref2 = [attributes2, text], text = ref2[0], attributes2 = ref2[1];
           }
-          child = new XMLElement(this, name, attributes);
+          child = new XMLElement(this, name, attributes2);
           if (text != null) {
             child.text(text);
           }
@@ -15731,11 +15731,11 @@ var require_XMLNode = __commonJS({
             return "node: <" + name + ">, parent: <" + this.parent.name + ">";
           }
         };
-        XMLNode2.prototype.ele = function(name, attributes, text) {
-          return this.element(name, attributes, text);
+        XMLNode2.prototype.ele = function(name, attributes2, text) {
+          return this.element(name, attributes2, text);
         };
-        XMLNode2.prototype.nod = function(name, attributes, text) {
-          return this.node(name, attributes, text);
+        XMLNode2.prototype.nod = function(name, attributes2, text) {
+          return this.node(name, attributes2, text);
         };
         XMLNode2.prototype.txt = function(value) {
           return this.text(value);
@@ -15755,11 +15755,11 @@ var require_XMLNode = __commonJS({
         XMLNode2.prototype.dec = function(version, encoding, standalone) {
           return this.declaration(version, encoding, standalone);
         };
-        XMLNode2.prototype.e = function(name, attributes, text) {
-          return this.element(name, attributes, text);
+        XMLNode2.prototype.e = function(name, attributes2, text) {
+          return this.element(name, attributes2, text);
         };
-        XMLNode2.prototype.n = function(name, attributes, text) {
-          return this.node(name, attributes, text);
+        XMLNode2.prototype.n = function(name, attributes2, text) {
+          return this.node(name, attributes2, text);
         };
         XMLNode2.prototype.t = function(value) {
           return this.text(value);
@@ -16808,10 +16808,10 @@ var require_XMLDocument = __commonJS({
         XMLDocument2.prototype.createRange = function() {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
-        XMLDocument2.prototype.createNodeIterator = function(root, whatToShow, filter) {
+        XMLDocument2.prototype.createNodeIterator = function(root2, whatToShow, filter) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
-        XMLDocument2.prototype.createTreeWalker = function(root, whatToShow, filter) {
+        XMLDocument2.prototype.createTreeWalker = function(root2, whatToShow, filter) {
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
         return XMLDocument2;
@@ -16873,7 +16873,7 @@ var require_XMLDocumentCB = __commonJS({
           this.root = null;
         }
         XMLDocumentCB2.prototype.createChildNode = function(node) {
-          var att, attName, attributes, child, i2, len, ref1, ref2;
+          var att, attName, attributes2, child, i2, len, ref1, ref2;
           switch (node.type) {
             case NodeType.CData:
               this.cdata(node.value);
@@ -16882,14 +16882,14 @@ var require_XMLDocumentCB = __commonJS({
               this.comment(node.value);
               break;
             case NodeType.Element:
-              attributes = {};
+              attributes2 = {};
               ref1 = node.attribs;
               for (attName in ref1) {
                 if (!hasProp.call(ref1, attName)) continue;
                 att = ref1[attName];
-                attributes[attName] = att.value;
+                attributes2[attName] = att.value;
               }
-              this.node(node.name, attributes);
+              this.node(node.name, attributes2);
               break;
             case NodeType.Dummy:
               this.dummy();
@@ -16919,7 +16919,7 @@ var require_XMLDocumentCB = __commonJS({
         XMLDocumentCB2.prototype.dummy = function() {
           return this;
         };
-        XMLDocumentCB2.prototype.node = function(name, attributes, text) {
+        XMLDocumentCB2.prototype.node = function(name, attributes2, text) {
           var ref1;
           if (name == null) {
             throw new Error("Missing node name.");
@@ -16929,14 +16929,14 @@ var require_XMLDocumentCB = __commonJS({
           }
           this.openCurrent();
           name = getValue(name);
-          if (attributes == null) {
-            attributes = {};
+          if (attributes2 == null) {
+            attributes2 = {};
           }
-          attributes = getValue(attributes);
-          if (!isObject2(attributes)) {
-            ref1 = [attributes, text], text = ref1[0], attributes = ref1[1];
+          attributes2 = getValue(attributes2);
+          if (!isObject2(attributes2)) {
+            ref1 = [attributes2, text], text = ref1[0], attributes2 = ref1[1];
           }
-          this.currentNode = new XMLElement(this, name, attributes);
+          this.currentNode = new XMLElement(this, name, attributes2);
           this.currentNode.children = false;
           this.currentLevel++;
           this.openTags[this.currentLevel] = this.currentNode;
@@ -16945,18 +16945,18 @@ var require_XMLDocumentCB = __commonJS({
           }
           return this;
         };
-        XMLDocumentCB2.prototype.element = function(name, attributes, text) {
-          var child, i2, len, oldValidationFlag, ref1, root;
+        XMLDocumentCB2.prototype.element = function(name, attributes2, text) {
+          var child, i2, len, oldValidationFlag, ref1, root2;
           if (this.currentNode && this.currentNode.type === NodeType.DocType) {
             this.dtdElement.apply(this, arguments);
           } else {
             if (Array.isArray(name) || isObject2(name) || isFunction(name)) {
               oldValidationFlag = this.options.noValidation;
               this.options.noValidation = true;
-              root = new XMLDocument(this.options).element("TEMP_ROOT");
-              root.element(name);
+              root2 = new XMLDocument(this.options).element("TEMP_ROOT");
+              root2.element(name);
               this.options.noValidation = oldValidationFlag;
-              ref1 = root.children;
+              ref1 = root2.children;
               for (i2 = 0, len = ref1.length; i2 < len; i2++) {
                 child = ref1[i2];
                 this.createChildNode(child);
@@ -16965,7 +16965,7 @@ var require_XMLDocumentCB = __commonJS({
                 }
               }
             } else {
-              this.node(name, attributes, text);
+              this.node(name, attributes2, text);
             }
           }
           return this;
@@ -17063,16 +17063,16 @@ var require_XMLDocumentCB = __commonJS({
           this.onData(this.writer.declaration(node, this.writerOptions, this.currentLevel + 1), this.currentLevel + 1);
           return this;
         };
-        XMLDocumentCB2.prototype.doctype = function(root, pubID, sysID) {
+        XMLDocumentCB2.prototype.doctype = function(root2, pubID, sysID) {
           this.openCurrent();
-          if (root == null) {
+          if (root2 == null) {
             throw new Error("Missing root node name.");
           }
           if (this.root) {
             throw new Error("dtd() must come before the root node.");
           }
           this.currentNode = new XMLDocType(this, pubID, sysID);
-          this.currentNode.rootNodeName = root;
+          this.currentNode.rootNodeName = root2;
           this.currentNode.children = false;
           this.currentLevel++;
           this.openTags[this.currentLevel] = this.currentNode;
@@ -17215,8 +17215,8 @@ var require_XMLDocumentCB = __commonJS({
         XMLDocumentCB2.prototype.ele = function() {
           return this.element.apply(this, arguments);
         };
-        XMLDocumentCB2.prototype.nod = function(name, attributes, text) {
-          return this.node(name, attributes, text);
+        XMLDocumentCB2.prototype.nod = function(name, attributes2, text) {
+          return this.node(name, attributes2, text);
         };
         XMLDocumentCB2.prototype.txt = function(value) {
           return this.text(value);
@@ -17233,14 +17233,14 @@ var require_XMLDocumentCB = __commonJS({
         XMLDocumentCB2.prototype.dec = function(version, encoding, standalone) {
           return this.declaration(version, encoding, standalone);
         };
-        XMLDocumentCB2.prototype.dtd = function(root, pubID, sysID) {
-          return this.doctype(root, pubID, sysID);
+        XMLDocumentCB2.prototype.dtd = function(root2, pubID, sysID) {
+          return this.doctype(root2, pubID, sysID);
         };
-        XMLDocumentCB2.prototype.e = function(name, attributes, text) {
-          return this.element(name, attributes, text);
+        XMLDocumentCB2.prototype.e = function(name, attributes2, text) {
+          return this.element(name, attributes2, text);
         };
-        XMLDocumentCB2.prototype.n = function(name, attributes, text) {
-          return this.node(name, attributes, text);
+        XMLDocumentCB2.prototype.n = function(name, attributes2, text) {
+          return this.node(name, attributes2, text);
         };
         XMLDocumentCB2.prototype.t = function(value) {
           return this.text(value);
@@ -17467,20 +17467,20 @@ var require_lib2 = __commonJS({
       NodeType = require_NodeType();
       WriterState = require_WriterState();
       module.exports.create = function(name, xmldec, doctype, options) {
-        var doc, root;
+        var doc, root2;
         if (name == null) {
           throw new Error("Root element needs a name.");
         }
         options = assign({}, xmldec, doctype, options);
         doc = new XMLDocument(options);
-        root = doc.element(name);
+        root2 = doc.element(name);
         if (!options.headless) {
           doc.declaration(options);
           if (options.pubID != null || options.sysID != null) {
             doc.dtd(options);
           }
         }
-        return root;
+        return root2;
       };
       module.exports.begin = function(options, onData, onEnd) {
         var ref1;
@@ -19871,13 +19871,13 @@ var require_cpus = __commonJS({
 var require_ipaddr = __commonJS({
   "node_modules/ipaddr.js/lib/ipaddr.js"(exports, module) {
     (function() {
-      var expandIPv6, ipaddr2, ipv4Part, ipv4Regexes, ipv6Part, ipv6Regexes, matchCIDR, root, zoneIndex;
+      var expandIPv6, ipaddr2, ipv4Part, ipv4Regexes, ipv6Part, ipv6Regexes, matchCIDR, root2, zoneIndex;
       ipaddr2 = {};
-      root = this;
+      root2 = this;
       if (typeof module !== "undefined" && module !== null && module.exports) {
         module.exports = ipaddr2;
       } else {
-        root["ipaddr"] = ipaddr2;
+        root2["ipaddr"] = ipaddr2;
       }
       matchCIDR = function(first, second, partSize, cidrBits) {
         var part, shift;
@@ -21944,28 +21944,28 @@ var require_helpers2 = __commonJS({
       if (!(options.proxies && Array.isArray(options.proxies) && options.proxies.length >= 2)) {
         throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsProxiesLength, options);
       }
-      options.proxies.forEach((proxy) => {
-        if (!isValidSocksProxy(proxy)) {
+      options.proxies.forEach((proxy2) => {
+        if (!isValidSocksProxy(proxy2)) {
           throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsProxy, options);
         }
-        validateCustomProxyAuth(proxy, options);
+        validateCustomProxyAuth(proxy2, options);
       });
       if (options.timeout && !isValidTimeoutValue(options.timeout)) {
         throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsTimeout, options);
       }
     }
-    function validateCustomProxyAuth(proxy, options) {
-      if (proxy.custom_auth_method !== void 0) {
-        if (proxy.custom_auth_method < constants_1.SOCKS5_CUSTOM_AUTH_START || proxy.custom_auth_method > constants_1.SOCKS5_CUSTOM_AUTH_END) {
+    function validateCustomProxyAuth(proxy2, options) {
+      if (proxy2.custom_auth_method !== void 0) {
+        if (proxy2.custom_auth_method < constants_1.SOCKS5_CUSTOM_AUTH_START || proxy2.custom_auth_method > constants_1.SOCKS5_CUSTOM_AUTH_END) {
           throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsCustomAuthRange, options);
         }
-        if (proxy.custom_auth_request_handler === void 0 || typeof proxy.custom_auth_request_handler !== "function") {
+        if (proxy2.custom_auth_request_handler === void 0 || typeof proxy2.custom_auth_request_handler !== "function") {
           throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsCustomAuthOptions, options);
         }
-        if (proxy.custom_auth_response_size === void 0) {
+        if (proxy2.custom_auth_response_size === void 0) {
           throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsCustomAuthOptions, options);
         }
-        if (proxy.custom_auth_response_handler === void 0 || typeof proxy.custom_auth_response_handler !== "function") {
+        if (proxy2.custom_auth_response_handler === void 0 || typeof proxy2.custom_auth_response_handler !== "function") {
           throw new util_1.SocksClientError(constants_1.ERRORS.InvalidSocksClientOptionsCustomAuthOptions, options);
         }
       }
@@ -21973,8 +21973,8 @@ var require_helpers2 = __commonJS({
     function isValidSocksRemoteHost(remoteHost) {
       return remoteHost && typeof remoteHost.host === "string" && Buffer.byteLength(remoteHost.host) < 256 && typeof remoteHost.port === "number" && remoteHost.port >= 0 && remoteHost.port <= 65535;
     }
-    function isValidSocksProxy(proxy) {
-      return proxy && (typeof proxy.host === "string" || typeof proxy.ipaddress === "string") && typeof proxy.port === "number" && proxy.port >= 0 && proxy.port <= 65535 && (proxy.type === 4 || proxy.type === 5);
+    function isValidSocksProxy(proxy2) {
+      return proxy2 && (typeof proxy2.host === "string" || typeof proxy2.ipaddress === "string") && typeof proxy2.port === "number" && proxy2.port >= 0 && proxy2.port <= 65535 && (proxy2.type === 4 || proxy2.type === 5);
     }
     function isValidTimeoutValue(value) {
       return typeof value === "number" && value > 0;
@@ -22789,13 +22789,13 @@ var require_buffer_util = __commonJS({
     } = __require("util");
     var { EMPTY_BUFFER } = require_constants4();
     var FastBuffer = Buffer[Symbol.species];
-    function concat2(list, totalLength) {
-      if (list.length === 0) return EMPTY_BUFFER;
-      if (list.length === 1) return list[0];
+    function concat2(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) return list2[0];
       const target = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i2 = 0; i2 < list.length; i2++) {
-        const buf = list[i2];
+      for (let i2 = 0; i2 < list2.length; i2++) {
+        const buf = list2[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -22804,10 +22804,10 @@ var require_buffer_util = __commonJS({
       }
       return target;
     }
-    function concatSlow(list, totalLength) {
-      if (list.length === 0) return EMPTY_BUFFER;
-      if (list.length === 1) {
-        const buf = list[0];
+    function concatSlow(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) {
+        const buf = list2[0];
         if (buf.length === buf.buffer.byteLength) return buf;
         const target2 = Buffer.allocUnsafeSlow(buf.length);
         target2.set(buf);
@@ -22815,8 +22815,8 @@ var require_buffer_util = __commonJS({
       }
       const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i2 = 0; i2 < list.length; i2++) {
-        const buf = list[i2];
+      for (let i2 = 0; i2 < list2.length; i2++) {
+        const buf = list2[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -24657,14 +24657,14 @@ var require_sender = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list, cb) {
-        if (list.length === 2) {
+      sendFrame(list2, cb) {
+        if (list2.length === 2) {
           this._socket.cork();
-          this._socket.write(list[0]);
-          this._socket.write(list[1], cb);
+          this._socket.write(list2[0]);
+          this._socket.write(list2[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list[0], cb);
+          this._socket.write(list2[0], cb);
         }
       }
     };
@@ -25072,7 +25072,7 @@ var require_websocket = __commonJS({
     "use strict";
     var EventEmitter17 = __require("events");
     var https2 = __require("https");
-    var http7 = __require("http");
+    var http9 = __require("http");
     var net4 = __require("net");
     var querystring2 = __require("querystring");
     var tls2 = __require("tls");
@@ -25631,7 +25631,7 @@ var require_websocket = __commonJS({
       }
       const defaultPort = isSecure ? 443 : 80;
       const key = randomBytes2(16).toString("base64");
-      const request = isSecure ? https2.request : http7.request;
+      const request = isSecure ? https2.request : http9.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
       opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
@@ -26166,7 +26166,7 @@ var require_websocket_server = __commonJS({
   "node_modules/@thaunknown/simple-websocket/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter17 = __require("events");
-    var http7 = __require("http");
+    var http9 = __require("http");
     var { Duplex: Duplex4 } = __require("stream");
     var { createHash: createHash2 } = __require("crypto");
     var extension3 = require_extension();
@@ -26250,8 +26250,8 @@ var require_websocket_server = __commonJS({
           );
         }
         if (options.port != null) {
-          this._server = http7.createServer((req, res) => {
-            const body = http7.STATUS_CODES[426];
+          this._server = http9.createServer((req, res) => {
+            const body = http9.STATUS_CODES[426];
             res.writeHead(426, {
               Connection: "Upgrade",
               "Content-Length": body.length,
@@ -26544,7 +26544,7 @@ var require_websocket_server = __commonJS({
       this.destroy();
     }
     function abortHandshake(socket, code, message, headers) {
-      message = message || http7.STATUS_CODES[code];
+      message = message || http9.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
@@ -26553,7 +26553,7 @@ var require_websocket_server = __commonJS({
       };
       socket.once("finish", socket.destroy);
       socket.end(
-        `HTTP/1.1 ${code} ${http7.STATUS_CODES[code]}\r
+        `HTTP/1.1 ${code} ${http9.STATUS_CODES[code]}\r
 ` + Object.keys(headers).map((h2) => `${h2}: ${headers[h2]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
@@ -26599,7 +26599,7 @@ var require_run_series = __commonJS({
 // node_modules/string2compact/node_modules/ipaddr.js/lib/ipaddr.js
 var require_ipaddr2 = __commonJS({
   "node_modules/string2compact/node_modules/ipaddr.js/lib/ipaddr.js"(exports, module) {
-    (function(root) {
+    (function(root2) {
       "use strict";
       const ipv4Part = "(0?\\d+|0x[a-f0-9]+)";
       const ipv4Regexes = {
@@ -27318,7 +27318,7 @@ var require_ipaddr2 = __commonJS({
       if (typeof module !== "undefined" && module.exports) {
         module.exports = ipaddr2;
       } else {
-        root.ipaddr = ipaddr2;
+        root2.ipaddr = ipaddr2;
       }
     })(exports);
   }
@@ -27357,13 +27357,13 @@ var require_buffer_util2 = __commonJS({
     } = __require("util");
     var { EMPTY_BUFFER } = require_constants5();
     var FastBuffer = Buffer[Symbol.species];
-    function concat2(list, totalLength) {
-      if (list.length === 0) return EMPTY_BUFFER;
-      if (list.length === 1) return list[0];
+    function concat2(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) return list2[0];
       const target = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i2 = 0; i2 < list.length; i2++) {
-        const buf = list[i2];
+      for (let i2 = 0; i2 < list2.length; i2++) {
+        const buf = list2[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -27372,10 +27372,10 @@ var require_buffer_util2 = __commonJS({
       }
       return target;
     }
-    function concatSlow(list, totalLength) {
-      if (list.length === 0) return EMPTY_BUFFER;
-      if (list.length === 1) {
-        const buf = list[0];
+    function concatSlow(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) {
+        const buf = list2[0];
         if (buf.length === buf.buffer.byteLength) return buf;
         const target2 = Buffer.allocUnsafeSlow(buf.length);
         target2.set(buf);
@@ -27383,8 +27383,8 @@ var require_buffer_util2 = __commonJS({
       }
       const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i2 = 0; i2 < list.length; i2++) {
-        const buf = list[i2];
+      for (let i2 = 0; i2 < list2.length; i2++) {
+        const buf = list2[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -29225,14 +29225,14 @@ var require_sender2 = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list, cb) {
-        if (list.length === 2) {
+      sendFrame(list2, cb) {
+        if (list2.length === 2) {
           this._socket.cork();
-          this._socket.write(list[0]);
-          this._socket.write(list[1], cb);
+          this._socket.write(list2[0]);
+          this._socket.write(list2[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list[0], cb);
+          this._socket.write(list2[0], cb);
         }
       }
     };
@@ -29640,7 +29640,7 @@ var require_websocket2 = __commonJS({
     "use strict";
     var EventEmitter17 = __require("events");
     var https2 = __require("https");
-    var http7 = __require("http");
+    var http9 = __require("http");
     var net4 = __require("net");
     var querystring2 = __require("querystring");
     var tls2 = __require("tls");
@@ -30199,7 +30199,7 @@ var require_websocket2 = __commonJS({
       }
       const defaultPort = isSecure ? 443 : 80;
       const key = randomBytes2(16).toString("base64");
-      const request = isSecure ? https2.request : http7.request;
+      const request = isSecure ? https2.request : http9.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
       opts.createConnection = opts.createConnection || (isSecure ? tlsConnect : netConnect);
@@ -30734,7 +30734,7 @@ var require_websocket_server2 = __commonJS({
   "node_modules/bittorrent-tracker/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter17 = __require("events");
-    var http7 = __require("http");
+    var http9 = __require("http");
     var { Duplex: Duplex4 } = __require("stream");
     var { createHash: createHash2 } = __require("crypto");
     var extension3 = require_extension2();
@@ -30818,8 +30818,8 @@ var require_websocket_server2 = __commonJS({
           );
         }
         if (options.port != null) {
-          this._server = http7.createServer((req, res) => {
-            const body = http7.STATUS_CODES[426];
+          this._server = http9.createServer((req, res) => {
+            const body = http9.STATUS_CODES[426];
             res.writeHead(426, {
               Connection: "Upgrade",
               "Content-Length": body.length,
@@ -31112,7 +31112,7 @@ var require_websocket_server2 = __commonJS({
       this.destroy();
     }
     function abortHandshake(socket, code, message, headers) {
-      message = message || http7.STATUS_CODES[code];
+      message = message || http9.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
@@ -31121,7 +31121,7 @@ var require_websocket_server2 = __commonJS({
       };
       socket.once("finish", socket.destroy);
       socket.end(
-        `HTTP/1.1 ${code} ${http7.STATUS_CODES[code]}\r
+        `HTTP/1.1 ${code} ${http9.STATUS_CODES[code]}\r
 ` + Object.keys(headers).map((h2) => `${h2}: ${headers[h2]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
@@ -31140,16 +31140,16 @@ var require_websocket_server2 = __commonJS({
 // node_modules/random-iterate/index.js
 var require_random_iterate = __commonJS({
   "node_modules/random-iterate/index.js"(exports, module) {
-    var iterate = function(list) {
+    var iterate = function(list2) {
       var offset = 0;
       return function() {
-        if (offset === list.length) return null;
-        var len = list.length - offset;
+        if (offset === list2.length) return null;
+        var len = list2.length - offset;
         var i2 = Math.random() * len | 0;
-        var el = list[offset + i2];
-        var tmp = list[offset];
-        list[offset] = el;
-        list[offset + i2] = tmp;
+        var el = list2[offset + i2];
+        var tmp = list2[offset];
+        list2[offset] = el;
+        list2[offset + i2] = tmp;
         offset++;
         return el;
       };
@@ -31795,9 +31795,9 @@ var require_random_access_storage = __commonJS({
 var require_random_access_file = __commonJS({
   "node_modules/random-access-file/index.js"(exports, module) {
     var RandomAccessStorage = require_random_access_storage();
-    var fs6 = __require("fs");
-    var path6 = __require("path");
-    var constants3 = fs6.constants;
+    var fs9 = __require("fs");
+    var path9 = __require("path");
+    var constants3 = fs9.constants;
     var fsext = null;
     try {
       fsext = __require("fs-native-extensions");
@@ -31831,7 +31831,7 @@ var require_random_access_file = __commonJS({
       constructor(filename, opts = {}) {
         const size = opts.size || (opts.truncate ? 0 : -1);
         super();
-        if (opts.directory) filename = path6.join(opts.directory, path6.resolve("/", filename).replace(/^\w+:\\/, ""));
+        if (opts.directory) filename = path9.join(opts.directory, path9.resolve("/", filename).replace(/^\w+:\\/, ""));
         this.directory = opts.directory || null;
         this.filename = filename;
         this.fd = 0;
@@ -31856,11 +31856,11 @@ var require_random_access_file = __commonJS({
         const create = this._alwaysCreate || this.writing;
         const self2 = this;
         const mode = this.mode | (create ? CREAT : 0);
-        if (create) fs6.mkdir(path6.dirname(this.filename), { recursive: true }, ondir);
+        if (create) fs9.mkdir(path9.dirname(this.filename), { recursive: true }, ondir);
         else ondir(null);
         function ondir(err) {
           if (err) return req.callback(err);
-          fs6.open(self2.filename, mode, onopen);
+          fs9.open(self2.filename, mode, onopen);
         }
         function onopen(err, fd) {
           if (err) return onerror(err);
@@ -31878,7 +31878,7 @@ var require_random_access_file = __commonJS({
         function onsparse(err) {
           if (err) return onerrorafteropen(err);
           if (self2._size < 0) return ontruncate(null);
-          fs6.ftruncate(self2.fd, self2._size, ontruncate);
+          fs9.ftruncate(self2.fd, self2._size, ontruncate);
         }
         function ontruncate(err) {
           if (err) return onerrorafteropen(err);
@@ -31889,7 +31889,7 @@ var require_random_access_file = __commonJS({
           req.callback(err);
         }
         function onerrorafteropen(err) {
-          fs6.close(self2.fd, function() {
+          fs9.close(self2.fd, function() {
             self2.fd = 0;
             onerror(err);
           });
@@ -31898,13 +31898,13 @@ var require_random_access_file = __commonJS({
       _write(req) {
         const data = req.data;
         const fd = this.fd;
-        fs6.write(fd, data, 0, req.size, req.offset, onwrite);
+        fs9.write(fd, data, 0, req.size, req.offset, onwrite);
         function onwrite(err, wrote) {
           if (err) return req.callback(err);
           req.size -= wrote;
           req.offset += wrote;
           if (!req.size) return req.callback(null);
-          fs6.write(fd, data, data.length - req.size, req.size, req.offset, onwrite);
+          fs9.write(fd, data, data.length - req.size, req.size, req.offset, onwrite);
         }
       }
       _read(req) {
@@ -31912,14 +31912,14 @@ var require_random_access_file = __commonJS({
         const data = req.data || this._alloc(req.size);
         const fd = this.fd;
         if (!req.size) return process.nextTick(readEmpty, req);
-        fs6.read(fd, data, 0, req.size, req.offset, onread);
+        fs9.read(fd, data, 0, req.size, req.offset, onread);
         function onread(err, read) {
           if (err) return req.callback(err);
           if (!read) return req.callback(createReadError(self2.filename, req.offset, req.size));
           req.size -= read;
           req.offset += read;
           if (!req.size) return req.callback(null, data);
-          fs6.read(fd, data, data.length - req.size, req.size, req.offset, onread);
+          fs9.read(fd, data, data.length - req.size, req.size, req.offset, onread);
         }
       }
       _del(req) {
@@ -31931,20 +31931,20 @@ var require_random_access_file = __commonJS({
         }
       }
       _truncate(req) {
-        fs6.ftruncate(this.fd, req.offset, ontruncate);
+        fs9.ftruncate(this.fd, req.offset, ontruncate);
         function ontruncate(err) {
           req.callback(err);
         }
       }
       _stat(req) {
-        fs6.fstat(this.fd, onstat);
+        fs9.fstat(this.fd, onstat);
         function onstat(err, st) {
           req.callback(err, st);
         }
       }
       _close(req) {
         const self2 = this;
-        fs6.close(this.fd, onclose);
+        fs9.close(this.fd, onclose);
         function onclose(err) {
           if (err) return req.callback(err);
           if (self2._pool !== null) self2._pool._oninactive(self2);
@@ -31954,34 +31954,34 @@ var require_random_access_file = __commonJS({
       }
       _unlink(req) {
         const self2 = this;
-        const root = this.directory && path6.resolve(path6.join(this.directory, "."));
-        let dir = path6.resolve(path6.dirname(this.filename));
-        fs6.unlink(this.filename, onunlink);
+        const root2 = this.directory && path9.resolve(path9.join(this.directory, "."));
+        let dir = path9.resolve(path9.dirname(this.filename));
+        fs9.unlink(this.filename, onunlink);
         function onunlink(err) {
           if (err && err.code === "ENOENT") err = null;
-          if (err || !self2._rmdir || !root || dir === root) return req.callback(err);
-          fs6.rmdir(dir, onrmdir);
+          if (err || !self2._rmdir || !root2 || dir === root2) return req.callback(err);
+          fs9.rmdir(dir, onrmdir);
         }
         function onrmdir(err) {
-          dir = path6.join(dir, "..");
-          if (err || dir === root) return req.callback(null);
-          fs6.rmdir(dir, onrmdir);
+          dir = path9.join(dir, "..");
+          if (err || dir === root2) return req.callback(null);
+          fs9.rmdir(dir, onrmdir);
         }
       }
     };
     function readEmpty(req) {
       req.callback(null, Buffer.alloc(0));
     }
-    function createLockError(path7) {
+    function createLockError(path10) {
       const err = new Error("ELOCKED: File is locked");
       err.code = "ELOCKED";
-      err.path = path7;
+      err.path = path10;
       return err;
     }
-    function createReadError(path7, offset, size) {
+    function createReadError(path10, offset, size) {
       const err = new Error("EPARTIALREAD: Could not satisfy length");
       err.code = "EPARTIALREAD";
-      err.path = path7;
+      err.path = path10;
       err.offset = offset;
       err.size = size;
       return err;
@@ -32004,9 +32004,9 @@ var require_thunky = __commonJS({
       }
       function run2(callback) {
         var stack = [callback];
-        state = wait;
+        state = wait2;
         fn(done);
-        function wait(callback2) {
+        function wait2(callback2) {
           stack.push(callback2);
         }
         function done(err) {
@@ -32257,11 +32257,11 @@ var require_Mime = __commonJS({
         }
       }
     };
-    Mime.prototype.getType = function(path6) {
-      path6 = String(path6);
-      let last = path6.replace(/^.*[/\\]/, "").toLowerCase();
+    Mime.prototype.getType = function(path9) {
+      path9 = String(path9);
+      let last = path9.replace(/^.*[/\\]/, "").toLowerCase();
       let ext = last.replace(/^.*\./, "").toLowerCase();
-      let hasPath = last.length < path6.length;
+      let hasPath = last.length < path9.length;
       let hasDot = ext.length < last.length - 1;
       return (hasDot || !hasPath) && this._types[ext] || null;
     };
@@ -32626,9 +32626,9 @@ var require_pump = __commonJS({
   "node_modules/pump/index.js"(exports, module) {
     var once6 = require_once();
     var eos = require_end_of_stream();
-    var fs6;
+    var fs9;
     try {
-      fs6 = __require("fs");
+      fs9 = __require("fs");
     } catch (e2) {
     }
     var noop9 = function() {
@@ -32639,8 +32639,8 @@ var require_pump = __commonJS({
     };
     var isFS = function(stream) {
       if (!ancient) return false;
-      if (!fs6) return false;
-      return (stream instanceof (fs6.ReadStream || noop9) || stream instanceof (fs6.WriteStream || noop9)) && isFn(stream.close);
+      if (!fs9) return false;
+      return (stream instanceof (fs9.ReadStream || noop9) || stream instanceof (fs9.WriteStream || noop9)) && isFn(stream.close);
     };
     var isRequest2 = function(stream) {
       return stream.setHeader && isFn(stream.abort);
@@ -37159,9 +37159,9 @@ decode.buffer = function() {
 var decode_default = decode;
 
 // node_modules/bencode/lib/encoding-length.js
-function listLength(list) {
+function listLength(list2) {
   let length = 1 + 1;
-  for (const value of list) {
+  for (const value of list2) {
     length += encodingLength(value);
   }
   return length;
@@ -38740,48 +38740,48 @@ var import_run_parallel = __toESM(require_run_parallel(), 1);
 function notHidden(file) {
   return file[0] !== ".";
 }
-function traversePath(path6, fn, cb) {
-  fs.stat(path6, (err, stats) => {
+function traversePath(path9, fn, cb) {
+  fs.stat(path9, (err, stats) => {
     if (err) return cb(err);
     if (stats.isDirectory()) {
-      fs.readdir(path6, (err2, entries) => {
+      fs.readdir(path9, (err2, entries) => {
         if (err2) return cb(err2);
         (0, import_run_parallel.default)(entries.filter(notHidden).filter(isNotJunk).map((entry) => (cb2) => {
-          traversePath(corePath.join(path6, entry), fn, cb2);
+          traversePath(corePath.join(path9, entry), fn, cb2);
         }), cb);
       });
     } else if (stats.isFile()) {
-      fn(path6, cb);
+      fn(path9, cb);
     }
   });
 }
-function getFilePathStream(path6) {
-  return () => fs.createReadStream(path6);
+function getFilePathStream(path9) {
+  return () => fs.createReadStream(path9);
 }
-function getFiles(path6, keepRoot, cb) {
-  traversePath(path6, getFileInfo, (err, files) => {
+function getFiles(path9, keepRoot, cb) {
+  traversePath(path9, getFileInfo, (err, files) => {
     if (err) return cb(err);
     if (Array.isArray(files)) files = files.flat(Infinity);
     else files = [files];
-    path6 = corePath.normalize(path6);
+    path9 = corePath.normalize(path9);
     if (keepRoot) {
-      path6 = path6.slice(0, path6.lastIndexOf(corePath.sep) + 1);
+      path9 = path9.slice(0, path9.lastIndexOf(corePath.sep) + 1);
     }
-    if (path6[path6.length - 1] !== corePath.sep) path6 += corePath.sep;
+    if (path9[path9.length - 1] !== corePath.sep) path9 += corePath.sep;
     files.forEach((file) => {
       file.getStream = getFilePathStream(file.path);
-      file.path = file.path.replace(path6, "").split(corePath.sep);
+      file.path = file.path.replace(path9, "").split(corePath.sep);
     });
     cb(null, files);
   });
 }
-function getFileInfo(path6, cb) {
+function getFileInfo(path9, cb) {
   cb = (0, import_once.default)(cb);
-  fs.stat(path6, (err, stat2) => {
+  fs.stat(path9, (err, stat2) => {
     if (err) return cb(err);
     const info = {
       length: stat2.size,
-      path: path6
+      path: path9
     };
     cb(null, info);
   });
@@ -38830,12 +38830,12 @@ function _parseInput(input, opts, cb) {
     if (typeof item === "string") {
       return;
     }
-    let path6 = item.fullPath || item.name;
-    if (!path6) {
-      path6 = `Unknown File ${i2 + 1}`;
+    let path9 = item.fullPath || item.name;
+    if (!path9) {
+      path9 = `Unknown File ${i2 + 1}`;
       item.unknownName = true;
     }
-    item[pathSymbol] = path6.split("/");
+    item[pathSymbol] = path9.split("/");
     if (!item[pathSymbol][0]) {
       item[pathSymbol].shift();
     }
@@ -39023,8 +39023,8 @@ function onFiles(files, opts, cb) {
     }
   );
 }
-function isJunkPath(path6) {
-  const filename = path6[path6.length - 1];
+function isJunkPath(path9) {
+  const filename = path9[path9.length - 1];
   return filename[0] === "." && isJunk(filename);
 }
 function sumLength(sum, file) {
@@ -49268,7 +49268,7 @@ var File4 = class extends EventEmitter14 {
     this._torrent.deselect(this._startPiece, this._endPiece);
   }
   [Symbol.asyncIterator](opts = {}) {
-    if (this.length === 0 || this._destroyed) return (async function* empty() {
+    if (this.length === 0 || this._destroyed) return (async function* empty2() {
     })();
     const { start = 0 } = opts ?? {};
     const end = opts?.end && opts.end < this.length ? opts.end : this.length - 1;
@@ -52258,10 +52258,10 @@ var whenVerified = (torrent, index, job) => new Promise((resolve2) => {
   const onVerified = (i2) => {
     if (i2 !== index && !job.stopped && !torrent.destroyed) return;
     torrent.removeListener("verified", onVerified);
-    clearInterval(check);
+    clearInterval(check2);
     resolve2(i2 === index);
   };
-  const check = setInterval(() => {
+  const check2 = setInterval(() => {
     if (job.stopped || torrent.destroyed) onVerified(-1);
   }, 1e3);
   torrent.on("verified", onVerified);
@@ -52368,12 +52368,12 @@ var readSubtitles = (torrent, file) => new Promise((resolve2) => {
     const value = (entry, id) => entry.Children.find((c) => c.id === id)?.data;
     pictures = chunk.Children.filter((c) => c.id === TRACK_ENTRY && value(c, TRACK_TYPE) === 17 && !String(value(c, CODEC_ID) ?? "").startsWith("S_TEXT")).length;
   });
-  parser.once("tracks", (list) => {
+  parser.once("tracks", (list2) => {
     if (job.stopped) return;
-    for (const info of list) tracks.set(info.number, { info, cues: /* @__PURE__ */ new Map() });
-    subList = list;
+    for (const info of list2) tracks.set(info.number, { info, cues: /* @__PURE__ */ new Map() });
+    subList = list2;
     subInfo = { ready: true, pictures };
-    if (list.length) job.header = parser;
+    if (list2.length) job.header = parser;
     finish();
   });
   parser.on("subtitle", addCue(tracks));
@@ -52592,9 +52592,9 @@ var commands = {
     if (!file) throw new Error(`episode ${episode} isn't in this torrent`);
     const keepIt = !!keep && !!info.dir && storage === "folder";
     info.background = false;
-    const path6 = info.dir && join2(info.dir, file.path);
-    const newlyKept = keepIt && !info.keepPaths.has(path6) && info.created.includes(path6);
-    if (keepIt) info.keepPaths.add(path6);
+    const path9 = info.dir && join2(info.dir, file.path);
+    const newlyKept = keepIt && !info.keepPaths.has(path9) && info.created.includes(path9);
+    if (keepIt) info.keepPaths.add(path9);
     for (const f3 of torrent.files) if (f3 !== file && !(info.dir && info.keepPaths.has(join2(info.dir, f3.path)))) f3.deselect();
     current = { torrent, file, keep: keepIt, newlyKept };
     await readSubtitles(torrent, file);
@@ -52811,7 +52811,7 @@ var parseAnswer = (packet, from) => {
 };
 var findCastDevices = (onDevice, seconds = 5) => {
   const addresses = Object.values(os5.networkInterfaces()).flatMap(
-    (list) => (list ?? []).filter((i2) => i2.family === "IPv4" && !i2.internal).map((i2) => i2.address)
+    (list2) => (list2 ?? []).filter((i2) => i2.family === "IPv4" && !i2.internal).map((i2) => i2.address)
   );
   return Promise.all(
     addresses.map(
@@ -53044,8 +53044,8 @@ var CastSession = class _CastSession {
     } else if (this.transportId && status.applications !== void 0 && app?.sessionId !== this.sessionId)
       this.close("Something else is playing on the TV now");
   }
-  mediaStatus(list) {
-    const status = list[0];
+  mediaStatus(list2) {
+    const status = list2[0];
     if (!status) return;
     if (this.mediaSessionId && status.mediaSessionId < this.mediaSessionId) return;
     if (status.mediaSessionId !== this.mediaSessionId) this.duration = 0;
@@ -53158,9 +53158,9 @@ var unscramble = (bytes) => {
 var typeOf = (url, given) => {
   const type2 = (given ?? "").split(";")[0].trim().toLowerCase();
   if (type2.startsWith("video/") || type2.startsWith("audio/")) return type2;
-  const path6 = url.split(/[?#]/)[0].toLowerCase();
-  if (path6.endsWith(".mkv")) return "video/x-matroska";
-  if (path6.endsWith(".webm")) return "video/webm";
+  const path9 = url.split(/[?#]/)[0].toLowerCase();
+  if (path9.endsWith(".mkv")) return "video/x-matroska";
+  if (path9.endsWith(".webm")) return "video/webm";
   return "video/mp4";
 };
 var CastRelay = class {
@@ -53447,7 +53447,7 @@ setInterval(() => {
   if (cast.isCasting() && !waiting.size && Date.now() - lastPoll > PAGE_GONE_MS) cast.stop().catch(() => {
   });
 }, 1e4);
-globalThis.hoshiCommands = {
+Object.assign(globalThis.hoshiCommands ??= {}, {
   "cast-find": () => cast.find(),
   "cast-connect": ({ id }) => {
     lastPoll = Date.now();
@@ -53457,10 +53457,10 @@ globalThis.hoshiCommands = {
   "cast-command": ({ name, value }) => cast.command(name, value),
   "cast-stop": () => cast.stop(),
   /** news after number `after` (left out: only says where the count is), waiting for some if asked */
-  "cast-events": async ({ after, wait }) => {
+  "cast-events": async ({ after, wait: wait2 }) => {
     lastPoll = Date.now();
     if (after === void 0) return { n: count, events: [] };
-    if (wait && count <= after)
+    if (wait2 && count <= after)
       await new Promise((resolve2) => {
         const done = () => {
           clearTimeout(timer);
@@ -53473,7 +53473,812 @@ globalThis.hoshiCommands = {
     lastPoll = Date.now();
     return { n: count, events: events.filter((e2) => e2.n > after) };
   }
+});
+
+// ../../../Hoshi-Android/tools/engine/downloads.ts
+import fs8 from "node:fs";
+import http8 from "node:http";
+import path8 from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { Worker } from "node:worker_threads";
+
+// ../../src/main/downloads/store.ts
+import crypto5 from "crypto";
+import fs7 from "fs";
+import http7 from "http";
+import path7 from "path";
+
+// ../../src/main/downloads/save.ts
+import crypto4 from "crypto";
+import fs6 from "fs";
+import path6 from "path";
+
+// ../../src/main/downloads/hls.ts
+var attributes = (line) => {
+  const out = {};
+  for (const m2 of line.slice(line.indexOf(":") + 1).matchAll(/([A-Z0-9-]+)=("[^"]*"|[^,]*)/g))
+    out[m2[1]] = m2[2].replace(/^"|"$/g, "");
+  return out;
 };
+var linesOf = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+var isMaster = (text) => /#EXT-X-STREAM-INF/.test(text);
+var pickVariant = (text, base, maxHeight, wantDub) => {
+  const lines = linesOf(text);
+  const variants = [];
+  lines.forEach((line, i2) => {
+    if (!line.startsWith("#EXT-X-STREAM-INF")) return;
+    const uri = lines.slice(i2 + 1).find((l) => !l.startsWith("#"));
+    if (!uri) return;
+    const a = attributes(line);
+    variants.push({
+      url: new URL(uri, base).href,
+      height: Number(a.RESOLUTION?.split("x")[1]) || 0,
+      bandwidth: Number(a.BANDWIDTH) || 0,
+      audio: a.AUDIO
+    });
+  });
+  if (!variants.length) throw new Error("The playlist lists no video");
+  const best = (list2) => [...list2].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth)[0];
+  const fitting = maxHeight ? variants.filter((v) => v.height <= maxHeight) : variants;
+  const video = fitting.length ? best(fitting) : [...variants].sort((a, b) => a.height - b.height || b.bandwidth - a.bandwidth)[0];
+  const tracks = lines.filter((l) => l.startsWith("#EXT-X-MEDIA:")).map(attributes).filter((a) => a.TYPE === "AUDIO" && a["GROUP-ID"] === video.audio);
+  const wanted = tracks.find(
+    (a) => wantDub ? /^en/i.test(a.LANGUAGE ?? "") || /english/i.test(a.NAME ?? "") : /^(ja|jpn)/i.test(a.LANGUAGE ?? "") || /japanese|native/i.test(a.NAME ?? "")
+  );
+  const audio = wanted ?? tracks.find((a) => a.DEFAULT === "YES") ?? tracks[0];
+  return { video: video.url, height: video.height, audio: audio?.URI ? new URL(audio.URI, base).href : void 0 };
+};
+var readPlaylist = (text, base) => {
+  if (!text.trimStart().startsWith("#EXTM3U")) throw new Error("The source sent no playlist");
+  const segments = [];
+  let sequence = 0;
+  let seconds = 0;
+  let jump = false;
+  let key;
+  let map;
+  let range;
+  let next = 0;
+  const parseRange2 = (value) => {
+    const [length, start] = value.split("@").map(Number);
+    const from = Number.isFinite(start) ? start : next;
+    next = from + length;
+    return { start: from, length };
+  };
+  linesOf(text).forEach((line) => {
+    if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) sequence = Number(line.split(":")[1]) || 0;
+    else if (line.startsWith("#EXTINF:")) seconds = parseFloat(line.slice(8)) || 0;
+    else if (line === "#EXT-X-DISCONTINUITY") jump = true;
+    else if (line.startsWith("#EXT-X-BYTERANGE:")) range = parseRange2(line.slice(17));
+    else if (line.startsWith("#EXT-X-KEY:")) {
+      const a = attributes(line);
+      if (a.METHOD === "NONE") key = void 0;
+      else if (a.METHOD === "AES-128" && a.URI)
+        key = {
+          url: new URL(a.URI, base).href,
+          iv: a.IV ? Buffer.from(a.IV.replace(/^0x/i, "").padStart(32, "0"), "hex") : void 0
+        };
+      else throw new Error("This stream is copy-protected");
+    } else if (line.startsWith("#EXT-X-MAP:")) {
+      const a = attributes(line);
+      map = { url: new URL(a.URI, base).href, range: a.BYTERANGE ? parseRange2(a.BYTERANGE) : void 0 };
+    } else if (!line.startsWith("#")) {
+      let iv = key?.iv;
+      if (key && !iv) {
+        iv = Buffer.alloc(16);
+        iv.writeUInt32BE(sequence, 12);
+      }
+      segments.push({
+        url: new URL(line, base).href,
+        range,
+        seconds,
+        key: key ? { url: key.url, iv } : void 0,
+        map,
+        jump: jump && segments.length > 0
+      });
+      sequence += 1;
+      seconds = 0;
+      jump = false;
+      range = void 0;
+    }
+  });
+  if (!segments.length) throw new Error("The playlist is empty");
+  return { segments, seconds: segments.reduce((sum, s2) => sum + s2.seconds, 0) };
+};
+var withoutDisguise = (bytes) => {
+  if (bytes.length < 565 || bytes[0] === 71) return bytes;
+  const end = Math.min(bytes.length - 376, 65536);
+  for (let i2 = 1; i2 < end; i2++)
+    if (bytes[i2] === 71 && bytes[i2 + 188] === 71 && bytes[i2 + 376] === 71) return bytes.subarray(i2);
+  return bytes;
+};
+
+// ../../src/main/downloads/save.ts
+var AT_ONCE = 6;
+var TRIES = 4;
+var SAMPLE = 65536;
+var Refused = class extends Error {
+};
+var refused = (status) => {
+  const text = `The source refused the video (HTTP ${status})`;
+  return status < 500 && status !== 408 && status !== 429 ? new Refused(text) : new Error(text);
+};
+var Cancelled = class extends Error {
+  constructor() {
+    super("Cancelled");
+  }
+};
+var check = (signal) => {
+  if (signal.aborted) throw new Cancelled();
+};
+var wait = (ms) => new Promise((resolve2) => {
+  setTimeout(resolve2, ms);
+});
+var isDiskProblem = (error) => ["ENOSPC", "EACCES", "EPERM", "EROFS", "ENOENT", "ENOTDIR", "EBUSY"].includes(error?.code);
+var retry = async (signal, run2) => {
+  for (let attempt = 1; ; attempt++) {
+    check(signal);
+    try {
+      return await run2();
+    } catch (error) {
+      check(signal);
+      if (attempt >= (error instanceof Refused ? 2 : TRIES) || isDiskProblem(error)) throw error;
+      await wait(700 * attempt * attempt);
+    }
+  }
+};
+var fetchPart = (options, part) => retry(options.signal, async () => {
+  const headers = {};
+  if (part.range) headers.Range = `bytes=${part.range.start}-${part.range.start + part.range.length - 1}`;
+  const response = await options.open(part.url, headers);
+  const stop = () => {
+    response.cancel();
+    response.stream.destroy();
+  };
+  const timer = setTimeout(stop, 9e4);
+  options.signal.addEventListener("abort", stop, { once: true });
+  try {
+    if (response.status >= 400) {
+      response.cancel();
+      throw refused(response.status);
+    }
+    const body = await readAll(response.stream);
+    const length = Number(response.headers.get("content-length"));
+    if (length && !response.headers.get("content-encoding") && body.length < length)
+      throw new Error("The connection to the source broke off");
+    if (part.range && response.status === 200)
+      return { body: body.subarray(part.range.start, part.range.start + part.range.length), finalUrl: response.finalUrl };
+    return { body, finalUrl: response.finalUrl };
+  } finally {
+    clearTimeout(timer);
+    options.signal.removeEventListener("abort", stop);
+  }
+});
+var Useless = class extends Error {
+};
+var exists = (file) => fs6.promises.stat(file).then((s2) => s2.isFile() ? s2.size : 0, () => 0);
+var readJson = async (file) => {
+  try {
+    return JSON.parse(await fs6.promises.readFile(file, "utf8"));
+  } catch {
+    return null;
+  }
+};
+var empty = async (folder) => {
+  await fs6.promises.rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await fs6.promises.mkdir(folder, { recursive: true });
+};
+var saveHls = async (options) => {
+  const { temp, signal } = options;
+  const text = async (url) => {
+    const { body, finalUrl } = await fetchPart(options, { url });
+    return { text: body.toString("utf8"), base: finalUrl };
+  };
+  const first = await text(options.url);
+  const lists = [];
+  if (isMaster(first.text)) {
+    const picked = pickVariant(first.text, first.base, options.maxHeight, options.wantDub);
+    const video = await text(picked.video);
+    lists.push({ name: "v", playlist: readPlaylist(video.text, video.base) });
+    if (picked.audio) {
+      const audio = await text(picked.audio);
+      lists.push({ name: "a", playlist: readPlaylist(audio.text, audio.base) });
+    }
+  } else lists.push({ name: "v", playlist: readPlaylist(first.text, first.base) });
+  const keys = /* @__PURE__ */ new Map();
+  const getKey = (url) => {
+    if (!keys.has(url)) keys.set(url, fetchPart(options, { url }).then((r2) => r2.body));
+    return keys.get(url);
+  };
+  const jobs2 = [];
+  const written = [];
+  for (const { name, playlist } of lists) {
+    const maps = /* @__PURE__ */ new Map();
+    const out = ["#EXTM3U", "#EXT-X-VERSION:7", `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(...playlist.segments.map((s2) => s2.seconds), 1))}`, "#EXT-X-MEDIA-SEQUENCE:0", "#EXT-X-PLAYLIST-TYPE:VOD"];
+    let lastMap = "";
+    playlist.segments.forEach((segment, i2) => {
+      if (segment.jump) out.push("#EXT-X-DISCONTINUITY");
+      if (segment.map) {
+        const id = `${segment.map.url} ${segment.map.range?.start ?? ""}`;
+        if (!maps.has(id)) {
+          maps.set(id, `${name}-map${maps.size}.mp4`);
+          jobs2.push({ part: segment.map, file: maps.get(id), plain: true });
+        }
+        if (id !== lastMap) out.push(`#EXT-X-MAP:URI="${maps.get(id)}"`);
+        lastMap = id;
+      }
+      const file = `${name}${i2}.${segment.map ? "m4s" : "ts"}`;
+      jobs2.push({ part: segment, file, key: segment.key, plain: !!segment.map });
+      out.push(`#EXTINF:${segment.seconds.toFixed(5)},`, file);
+    });
+    out.push("#EXT-X-ENDLIST", "");
+    written.push([`${name}.m3u8`, out.join("\n")]);
+  }
+  let bytes = 0;
+  let done = 0;
+  let next = 0;
+  const fetchVideo = async (job) => {
+    for (let attempt = 1; ; attempt++) {
+      let { body } = await fetchPart(options, job.part);
+      if (job.key) {
+        const decipher = crypto4.createDecipheriv("aes-128-cbc", await getKey(job.key.url), job.key.iv);
+        body = Buffer.concat([decipher.update(body), decipher.final()]);
+      }
+      if (options.xorSegments && !job.plain) body = unscramble(body);
+      if (!job.plain) body = withoutDisguise(body);
+      if (job.plain || !job.file.startsWith("v") || body[0] === 71) {
+        return body;
+      }
+      if (attempt >= 3) throw new Error("The source sent something other than video");
+      await wait(1500 * attempt);
+      check(signal);
+    }
+  };
+  const plan = crypto4.createHash("sha1").update(JSON.stringify([options.maxHeight, options.wantDub, written])).digest("hex");
+  const planFile = path6.join(temp, "plan.json");
+  const saved = /* @__PURE__ */ new Map();
+  if ((await readJson(planFile))?.plan === plan)
+    for (const { file } of jobs2) {
+      const size = await exists(path6.join(temp, file));
+      if (size) saved.set(file, size);
+    }
+  const sample = jobs2.filter((job) => !job.file.includes("-map") && saved.has(job.file)).sort((a, b) => saved.get(b.file) - saved.get(a.file))[0];
+  if (!sample || !(await fetchVideo(sample)).equals(await fs6.promises.readFile(path6.join(temp, sample.file)))) {
+    saved.clear();
+    await empty(temp);
+    await fs6.promises.writeFile(planFile, JSON.stringify({ plan }));
+  }
+  for (const [name, content] of written)
+    await fs6.promises.writeFile(path6.join(temp, name), content);
+  const missing = jobs2.filter((job) => !saved.has(job.file));
+  done = saved.size;
+  bytes = [...saved.values()].reduce((sum, size) => sum + size, 0);
+  options.onProgress(done / jobs2.length * 0.97, bytes);
+  let failed = false;
+  const worker = async () => {
+    while (next < missing.length && !failed) {
+      const job = missing[next++];
+      try {
+        const body = await fetchVideo(job);
+        const file = path6.join(temp, job.file);
+        await fs6.promises.writeFile(`${file}.new`, body);
+        await fs6.promises.rename(`${file}.new`, file);
+        bytes += body.length;
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+      done += 1;
+      options.onProgress(done / jobs2.length * 0.97, bytes);
+    }
+  };
+  const results = await Promise.allSettled(Array.from({ length: AT_ONCE }, worker));
+  check(signal);
+  const problem = results.find((r2) => r2.status === "rejected");
+  if (problem) throw problem.reason;
+  let entry = path6.join(temp, "v.m3u8");
+  if (lists.length > 1) {
+    entry = path6.join(temp, "master.m3u8");
+    await fs6.promises.writeFile(
+      entry,
+      '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="a",DEFAULT=YES,AUTOSELECT=YES,URI="a.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,AUDIO="a"\nv.m3u8\n'
+    );
+  }
+  const packed = path6.join(temp, "done.mp4");
+  await fs6.promises.rm(packed, { force: true });
+  const { seconds } = await options.repack(entry, packed, signal).catch((error) => {
+    check(signal);
+    if (isDiskProblem(error) || /ENOSPC|no space/i.test(error?.message ?? "")) throw error;
+    throw new Useless(error?.message ?? String(error));
+  });
+  check(signal);
+  const expected = lists[0].playlist.seconds;
+  if (expected && seconds < expected * 0.95 - 5)
+    throw new Useless(`Only ${Math.round(seconds / 60)} of ${Math.round(expected / 60)} minutes could be saved`);
+  return packed;
+};
+var extensionOf = (url, type2) => {
+  const known = /\.(mp4|mkv|webm|m4v)$/i.exec(url.split(/[?#]/)[0])?.[1].toLowerCase();
+  if (known) return known === "m4v" ? "mp4" : known;
+  if (/matroska/i.test(type2 ?? "")) return "mkv";
+  if (/webm/i.test(type2 ?? "")) return "webm";
+  return "mp4";
+};
+var saveFile = async (options) => {
+  const { signal } = options;
+  const part = path6.join(options.temp, "video.part");
+  let have = 0;
+  let total = 0;
+  let extension3 = "mp4";
+  let stuck = 0;
+  const infoFile = path6.join(options.temp, "plan.json");
+  const left = await exists(part);
+  const info = left ? await readJson(infoFile) : null;
+  if (info && left > SAMPLE) {
+    const same = await retry(signal, async () => {
+      const response = await options.open(options.url, { Range: `bytes=${left - SAMPLE}-${left - 1}` });
+      const stop = () => {
+        response.cancel();
+        response.stream.destroy();
+      };
+      const timer = setTimeout(stop, 3e4);
+      signal.addEventListener("abort", stop, { once: true });
+      try {
+        if (response.status >= 400 && response.status !== 416) throw refused(response.status);
+        const size = Number(/\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1]) || 0;
+        if (response.status !== 206 || size !== info.total) return false;
+        const theirs = await readAll(response.stream);
+        if (theirs.length !== SAMPLE) throw new Error("The connection to the source broke off");
+        const ours = Buffer.alloc(SAMPLE);
+        const file = await fs6.promises.open(part, "r");
+        try {
+          await file.read(ours, 0, SAMPLE, left - SAMPLE);
+        } finally {
+          await file.close();
+        }
+        return ours.equals(theirs);
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+        stop();
+      }
+    });
+    if (same) {
+      have = left;
+      total = info.total;
+      extension3 = info.extension;
+      options.onProgress(Math.min(have / total, 1), have);
+    }
+  }
+  if (!have) await empty(options.temp);
+  while (!total || have < total) {
+    check(signal);
+    const before = have;
+    let response = null;
+    let quiet;
+    const stop = () => {
+      response?.cancel();
+      response?.stream.destroy();
+    };
+    const listen = () => {
+      clearTimeout(quiet);
+      quiet = setTimeout(stop, 3e4);
+    };
+    signal.addEventListener("abort", stop, { once: true });
+    try {
+      response = await options.open(options.url, { Range: `bytes=${have}-` });
+      const type2 = response.headers.get("content-type");
+      if (response.status >= 400) throw refused(response.status);
+      if (/^text\/|json/i.test(type2 ?? "")) throw new Error("The source sent a page instead of a video");
+      if (response.status !== 206) have = 0;
+      total = Number(/\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1]) || (Number(response.headers.get("content-length")) || 0) + have;
+      extension3 = extensionOf(options.url, type2);
+      if (total) await fs6.promises.writeFile(infoFile, JSON.stringify({ total, extension: extension3 }));
+      const out = await fs6.promises.open(part, have ? "r+" : "w");
+      listen();
+      try {
+        for await (const chunk of response.stream) {
+          const data = Buffer.from(chunk);
+          await out.write(data, 0, data.length, have);
+          have += data.length;
+          listen();
+          options.onProgress(total ? Math.min(have / total, 1) : 0, have);
+        }
+      } finally {
+        await out.close();
+      }
+      check(signal);
+      if (have && (!total || have >= total)) break;
+      throw new Error("The connection to the source broke off");
+    } catch (error) {
+      check(signal);
+      if (isDiskProblem(error)) throw error;
+      stuck = have > before ? 0 : stuck + 1;
+      if (stuck >= (error instanceof Refused ? 2 : TRIES)) throw error;
+      await wait(1e3 * (stuck + 1));
+    } finally {
+      clearTimeout(quiet);
+      signal.removeEventListener("abort", stop);
+    }
+  }
+  if (have < 2e5) throw new Useless("The source sent no real video");
+  const done = path6.join(options.temp, `done.${extension3}`);
+  await fs6.promises.rename(part, done);
+  return done;
+};
+var saveVideo = async (options) => {
+  await fs6.promises.mkdir(options.temp, { recursive: true });
+  try {
+    const done = await (options.isM3U8 ? saveHls(options) : saveFile(options));
+    const target = options.file + path6.extname(done);
+    await fs6.promises.rm(target, { force: true });
+    await fs6.promises.rename(done, target);
+    options.onProgress(1, (await fs6.promises.stat(target)).size);
+    return target;
+  } catch (error) {
+    if (error instanceof Useless) await empty(options.temp).catch(() => {
+    });
+    throw error;
+  }
+};
+
+// ../../src/main/downloads/store.ts
+var INFO = "hoshi.json";
+var SUBTITLES = "Subtitles";
+var COVER = "cover.jpg";
+var safeName = (name) => {
+  const clean2 = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100).replace(/[. ]+$/, "");
+  return !clean2 || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean2) ? `Anime ${clean2}`.trim() : clean2;
+};
+var readInfo = async (folder) => {
+  try {
+    const info = JSON.parse(await fs7.promises.readFile(path7.join(folder, INFO), "utf8"));
+    return Number.isInteger(info?.id) && Array.isArray(info.episodes) ? { ...info, dubbed: info.dubbed === true } : null;
+  } catch {
+    return null;
+  }
+};
+var inside = (folder, name) => typeof name === "string" && name && path7.basename(name) === name ? path7.join(folder, name) : null;
+var list = async (root2) => {
+  const entries = await fs7.promises.readdir(root2, { withFileTypes: true }).catch(() => []);
+  const found = await Promise.all(
+    entries.filter((e2) => e2.isDirectory()).map(async (entry) => {
+      const folder = path7.join(root2, entry.name);
+      const info = await readInfo(folder);
+      if (!info) return null;
+      const episodes = [];
+      for (const e2 of info.episodes) {
+        const file = inside(folder, e2?.file);
+        const stat2 = file && await fs7.promises.stat(file).catch(() => null);
+        if (!file || !stat2 || !stat2.isFile()) continue;
+        episodes.push({
+          episode: Number(e2.episode),
+          dubbed: info.dubbed,
+          file,
+          size: stat2.size,
+          subtitles: (Array.isArray(e2.subtitles) ? e2.subtitles : []).map((s2) => ({ lang: String(s2?.lang ?? "Unknown"), file: inside(path7.join(folder, SUBTITLES), s2?.file) })).filter((s2) => s2.file && fs7.existsSync(s2.file))
+        });
+      }
+      episodes.sort((a, b) => a.episode - b.episode);
+      if (!episodes.length) return null;
+      const cover = path7.join(folder, COVER);
+      return {
+        id: info.id,
+        title: String(info.title ?? entry.name),
+        dubbed: info.dubbed,
+        folder,
+        episodes,
+        ...info.media ? { media: info.media } : {},
+        ...fs7.existsSync(cover) ? { cover } : {}
+      };
+    })
+  );
+  return found.filter(Boolean);
+};
+var folderFor = async (root2, anime, dubbed) => {
+  const existing = (await list(root2)).find((a) => a.id === anime.id && a.dubbed === dubbed);
+  if (existing) return existing.folder;
+  const kind = dubbed ? "[Dub]" : "[Sub]";
+  const folder = path7.join(root2, `${safeName(anime.title)} ${kind}`);
+  const info = await readInfo(folder);
+  return info && info.id !== anime.id ? path7.join(root2, `${safeName(anime.title)} (${anime.id}) ${kind}`) : folder;
+};
+var nameOf = ({ episode, dubbed }) => `Episode ${String(episode).padStart(2, "0")} [${dubbed ? "Dub" : "Sub"}]`;
+var partsOf = (folder, request) => path7.join(folder, `.part ${nameOf(request)}`);
+var remove = (folder) => fs7.promises.rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {
+});
+var explain = (error) => {
+  if (error?.code === "ENOSPC") return "There is no space left";
+  if (isDiskProblem(error)) return "Hoshi can't write to the download folder";
+  if (/^net::ERR_|socket hang up|ECONNRE|aborted/.test(`${error?.message} ${error?.code}`)) return "The connection was lost";
+  return String(error?.message ?? error);
+};
+var createDownloads = (host) => {
+  const running = /* @__PURE__ */ new Map();
+  const leaving = /* @__PURE__ */ new Map();
+  const saveCover = async (folder, images) => {
+    const url = images?.large ?? images?.medium;
+    const file = path7.join(folder, COVER);
+    if (!url || fs7.existsSync(file)) return;
+    const response = await host.open(url, {}, url);
+    if (response.status !== 200) {
+      response.cancel();
+      throw new Error(`HTTP ${response.status}`);
+    }
+    await fs7.promises.writeFile(file, await readAll(response.stream));
+  };
+  const save = async (request, signal) => {
+    const root2 = path7.resolve(request.root);
+    await fs7.promises.mkdir(root2, { recursive: true });
+    const folder = await folderFor(root2, request.anime, request.dubbed);
+    await fs7.promises.mkdir(folder, { recursive: true });
+    const name = nameOf(request);
+    const parts = partsOf(folder, request);
+    let last = 0;
+    const { url, isM3U8, xorSegments } = request.stream;
+    const file = await saveVideo({
+      url,
+      isM3U8,
+      xorSegments,
+      wantDub: request.dubbed,
+      maxHeight: request.maxHeight,
+      file: path7.join(folder, name),
+      temp: path7.join(parts, crypto5.createHash("sha1").update(request.source).digest("hex").slice(0, 12)),
+      open: (target, headers) => host.open(target, headers, url),
+      repack: host.repack,
+      signal,
+      onProgress: (done, bytes) => {
+        if (Date.now() - last < 400) return;
+        last = Date.now();
+        host.onProgress(request.id, done, bytes);
+      }
+    });
+    await remove(parts);
+    const subtitles = [];
+    if (request.subtitles.length) await fs7.promises.mkdir(path7.join(folder, SUBTITLES), { recursive: true });
+    for (const { lang, vtt } of request.subtitles) {
+      const subtitle = `${name} ${safeName(`${subtitles.length + 1} ${lang}`)}.vtt`;
+      await fs7.promises.writeFile(path7.join(folder, SUBTITLES, subtitle), vtt);
+      subtitles.push({ lang, file: subtitle });
+    }
+    const info = await readInfo(folder) ?? {
+      id: request.anime.id,
+      title: request.anime.title,
+      dubbed: request.dubbed,
+      episodes: []
+    };
+    info.episodes = info.episodes.filter((e2) => e2.episode !== request.episode);
+    info.episodes.push({ episode: request.episode, file: path7.basename(file), subtitles });
+    if (host.saveCovers && request.anime.media) {
+      info.media = request.anime.media;
+      await saveCover(folder, request.anime.media.coverImage).catch((error) => console.log("No cover saved:", error?.message));
+    }
+    await fs7.promises.writeFile(path7.join(folder, INFO), JSON.stringify(info, null, 2));
+  };
+  const start = async (request) => {
+    const before = running.get(request.id);
+    before?.abort.abort();
+    await before?.ended;
+    await leaving.get(request.id);
+    const abort = new AbortController();
+    let end = () => {
+    };
+    const ended = new Promise((resolve2) => {
+      end = resolve2;
+    });
+    running.set(request.id, { abort, ended });
+    host.onBusy?.(true);
+    try {
+      await save(request, abort.signal);
+      return { ok: true };
+    } catch (error) {
+      if (!(error instanceof Cancelled)) console.log("Download failed:", error?.message ?? error);
+      return {
+        ok: false,
+        cancelled: abort.signal.aborted,
+        // another source wouldn't help
+        final: isDiskProblem(error),
+        // nothing of it was kept
+        useless: error instanceof Useless,
+        error: explain(error)
+      };
+    } finally {
+      running.delete(request.id);
+      end();
+      host.onBusy?.(running.size > 0);
+    }
+  };
+  const cancel = async (requests) => {
+    await Promise.all(
+      requests.map(async (request) => {
+        const active = running.get(request.id);
+        active?.abort.abort();
+        const clean2 = (async () => {
+          await active?.ended;
+          await remove(partsOf(await folderFor(path7.resolve(request.root), request.anime, request.dubbed), request));
+        })().catch(() => {
+        });
+        leaving.set(request.id, clean2);
+        await clean2;
+        if (leaving.get(request.id) === clean2) leaving.delete(request.id);
+      })
+    );
+  };
+  const pause = async (id) => {
+    const active = running.get(id);
+    active?.abort.abort();
+    await active?.ended;
+  };
+  const erase = async (root2, id, dubbed, numbers) => {
+    const anime = (await list(path7.resolve(root2))).find((a) => a.id === id && a.dubbed === dubbed);
+    if (!anime) return;
+    const gone = anime.episodes.filter((e2) => !numbers || numbers.includes(e2.episode));
+    for (const file of gone.flatMap((e2) => [e2.file, ...e2.subtitles.map((s2) => s2.file)]))
+      await fs7.promises.rm(file, { force: true, maxRetries: 5, retryDelay: 200 });
+    const info = await readInfo(anime.folder);
+    if (!info) return;
+    info.episodes = info.episodes.filter((e2) => !gone.some((g) => g.episode === Number(e2.episode)));
+    if (info.episodes.length) {
+      await fs7.promises.writeFile(path7.join(anime.folder, INFO), JSON.stringify(info, null, 2));
+      return;
+    }
+    await fs7.promises.rm(path7.join(anime.folder, INFO), { force: true });
+    await fs7.promises.rm(path7.join(anime.folder, COVER), { force: true });
+    await fs7.promises.rmdir(path7.join(anime.folder, SUBTITLES)).catch(() => {
+    });
+    await fs7.promises.rmdir(anime.folder).catch(() => {
+    });
+  };
+  const key = crypto5.randomBytes(16).toString("hex");
+  const shared = /* @__PURE__ */ new Map();
+  let server = null;
+  const TYPES = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+    ".vtt": "text/vtt; charset=utf-8",
+    ".jpg": "image/jpeg"
+  };
+  const startServer = () => {
+    server ??= new Promise((resolve2, reject) => {
+      const s2 = http7.createServer(async (req, res) => {
+        const [, given, id] = (req.url ?? "").split("?")[0].split("/");
+        const file = given === key ? shared.get(id) : void 0;
+        const stat2 = file ? await fs7.promises.stat(file).catch(() => null) : null;
+        if (!file || !stat2) {
+          res.writeHead(404).end();
+          return;
+        }
+        const headers = {
+          "Access-Control-Allow-Origin": "*",
+          "Accept-Ranges": "bytes",
+          "Content-Type": TYPES[path7.extname(file).toLowerCase()] ?? "application/octet-stream"
+        };
+        const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+        let start2 = 0;
+        let end = stat2.size - 1;
+        if (range && (range[1] || range[2])) {
+          if (range[1]) {
+            start2 = Number(range[1]);
+            if (range[2]) end = Math.min(end, Number(range[2]));
+          } else start2 = Math.max(0, stat2.size - Number(range[2]));
+          if (start2 > end) {
+            res.writeHead(416, { "Content-Range": `bytes */${stat2.size}` }).end();
+            return;
+          }
+          headers["Content-Range"] = `bytes ${start2}-${end}/${stat2.size}`;
+        }
+        headers["Content-Length"] = end - start2 + 1;
+        res.writeHead(headers["Content-Range"] ? 206 : 200, headers);
+        if (req.method === "HEAD" || !stat2.size) {
+          res.end();
+          return;
+        }
+        const stream = fs7.createReadStream(file, { start: start2, end });
+        stream.on("error", () => res.destroy());
+        res.on("close", () => stream.destroy());
+        stream.pipe(res);
+      });
+      s2.once("error", reject);
+      s2.listen(0, "127.0.0.1", () => resolve2(`http://127.0.0.1:${s2.address().port}/${key}`));
+    });
+    return server;
+  };
+  const share = async (file) => {
+    const base = await startServer();
+    const token = crypto5.createHash("sha1").update(key + file).digest("hex").slice(0, 20);
+    shared.set(token, file);
+    return `${base}/${token}/${encodeURIComponent(path7.basename(file))}`;
+  };
+  const play = async (root2, id, episode, dubbed) => {
+    const found = (await list(path7.resolve(root2))).find((a) => a.id === id && a.dubbed === dubbed)?.episodes.find((e2) => e2.episode === episode);
+    if (!found) return null;
+    return {
+      url: await share(found.file),
+      subtitles: await Promise.all(found.subtitles.map(async (s2) => ({ lang: s2.lang, url: await share(s2.file) })))
+    };
+  };
+  return { start, pause, cancel, erase, list: (root2) => list(path7.resolve(root2)), share, play };
+};
+
+// ../../../Hoshi-Android/tools/engine/downloads.ts
+var root = process.argv.find((a) => a.startsWith("--downloads="))?.slice("--downloads=".length) ?? "";
+var proxy = "";
+var isLocal2 = (url) => /^http:\/\/127\.0\.0\.1[:/]/.test(url);
+var viaProxy = (url) => isLocal2(url) || !proxy ? url : proxy + url.replace(/^(https?):\/\//i, (_m, scheme) => `${scheme.toLowerCase()}/`);
+var jobs = /* @__PURE__ */ new Map();
+var repack = (from, to, signal) => new Promise((resolve2, reject) => {
+  const worker = new Worker(path8.join(path8.dirname(fileURLToPath2(import.meta.url)), "repack.mjs"), { workerData: { from, to } });
+  const stop = () => void worker.terminate();
+  signal.addEventListener("abort", stop, { once: true });
+  worker.once("message", (message) => {
+    if (message.ok) resolve2(message.result);
+    else reject(Object.assign(new Error(message.error), { code: message.code }));
+  });
+  worker.once("error", reject);
+  worker.once("exit", () => {
+    signal.removeEventListener("abort", stop);
+    reject(new Error("Saving the video stopped early"));
+  });
+});
+var downloads = createDownloads({
+  open: (url, headers, stream) => new Promise((resolve2, reject) => {
+    const site = isLocal2(stream) ? "" : new URL(stream).hostname;
+    const target = viaProxy(url);
+    const request = http8.get(target, { headers: { ...headers, ...site ? { "X-Hoshi-From": site } : {} } }, (res) => {
+      clearTimeout(timer);
+      res.on("error", () => {
+      });
+      const out = new Headers();
+      Object.entries(res.headers).forEach(([k, v]) => v !== void 0 && out.set(k, String(v)));
+      resolve2({ status: res.statusCode ?? 502, headers: out, stream: res, finalUrl: target, cancel: () => void res.destroy() });
+    }).once("error", reject);
+    const timer = setTimeout(() => request.destroy(new Error("The source did not answer")), 6e4);
+    request.once("close", () => clearTimeout(timer));
+  }),
+  repack,
+  onProgress: (id, done, bytes) => {
+    const job = jobs.get(id);
+    if (job) Object.assign(job, { done, bytes });
+  },
+  saveCovers: true
+});
+Object.assign(globalThis.hoshiCommands ??= {}, {
+  /** returns at once; see download-state */
+  "download-start": ({ request, proxy: base }) => {
+    proxy = base;
+    const job = { done: 0, bytes: 0 };
+    jobs.set(request.id, job);
+    downloads.start({ ...request, root }).then(
+      (result) => {
+        job.result = result;
+      },
+      (error) => {
+        job.result = { ok: false, error: String(error?.message ?? error) };
+      }
+    );
+  },
+  "download-state": ({ id }) => {
+    const job = jobs.get(id);
+    if (job?.result) jobs.delete(id);
+    return job ?? null;
+  },
+  "download-pause": ({ id }) => downloads.pause(id),
+  "download-cancel": ({ requests }) => downloads.cancel(requests.map((request) => ({ ...request, root }))),
+  "download-erase": ({ id, dubbed, episodes }) => downloads.erase(root, id, dubbed, episodes),
+  "download-play": ({ id, episode, dubbed }) => downloads.play(root, id, episode, dubbed),
+  "downloads-list": async () => Promise.all(
+    (await downloads.list(root)).map(async ({ cover, ...anime }) => ({
+      ...anime,
+      ...cover ? { cover: await downloads.share(cover) } : {}
+    }))
+  ),
+  /** bytes left on the phone */
+  "downloads-free": async () => {
+    await fs8.promises.mkdir(root, { recursive: true });
+    const { bavail, bsize } = await fs8.promises.statfs(root);
+    return bavail * bsize;
+  }
+});
 /*! Bundled license information:
 
 queue-microtask/index.js:
