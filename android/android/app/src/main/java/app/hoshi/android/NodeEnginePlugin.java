@@ -2,6 +2,7 @@ package app.hoshi.android;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.os.Environment;
 import android.util.Log;
 
 import com.getcapacitor.JSObject;
@@ -82,7 +83,9 @@ public class NodeEnginePlugin extends Plugin {
             "--token=" + token,
             "--tmp=" + tmp.getAbsolutePath(),
             // the app's own folder, out of Android's backups (they would be far too big)
-            "--downloads=" + new File(context.getNoBackupFilesDir(), "downloads").getAbsolutePath()
+            "--downloads=" + new File(context.getNoBackupFilesDir(), "downloads").getAbsolutePath(),
+            // used when chosen in the settings (DownloadServicePlugin.folderAccess)
+            "--shared-downloads=" + new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Hoshi").getAbsolutePath()
         };
         started = true;
         // node needs a big stack

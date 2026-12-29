@@ -98,7 +98,7 @@ const handlers: Record<string, (...args: any[]) => any> = {
   'torrent-pick-folder': () => null,
   // downloaded episodes (downloads.ts)
   ...Object.fromEntries(
-    ['download-save', 'download-pause', 'download-cancel', 'download-erase', 'download-play', 'downloads-list', 'downloads-free'].map(
+    ['download-save', 'download-pause', 'download-cancel', 'download-erase', 'download-play', 'downloads-list', 'downloads-free', 'downloads-folder-access'].map(
       (channel) => [
         channel,
         (...args: any[]) => import('./downloads').then((m) => m.downloadHandlers(emit)[channel](...args)),

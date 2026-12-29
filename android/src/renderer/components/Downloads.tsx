@@ -40,12 +40,14 @@ import {
   getDownloadFolder,
   getDownloadQuality,
   isDownloadsOn,
+  isInDownloads,
   isPhone,
   isWifiOnly,
   PLAY_CHOICE_EVENT,
   setDownloadFolder,
   setDownloadQuality,
   setDownloadsOn,
+  setInDownloads,
   setWifiOnly,
 } from '../../modules/downloadSettings';
 import {
@@ -444,6 +446,7 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
   const [folder, setFolder] = useState<string>('');
   const [quality, setQuality] = useState<number>(getDownloadQuality);
   const [wifiOnly, setWifi] = useState<boolean>(isWifiOnly);
+  const [inDownloads, setPlace] = useState<boolean>(isInDownloads);
   const [free, setFree] = useState<number | null>(null);
 
   useEffect(() => {
@@ -495,6 +498,29 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
     onSourcesChange();
   };
 
+  /** phone: Hoshi's own storage, or the Downloads folder (needs Android's permission) */
+  const pickPlace = async (shared: boolean) => {
+    if (shared === inDownloads) return;
+    if (shared) {
+      // eslint-disable-next-line global-require
+      const { ipcRenderer } = require('electron');
+      let allowed = await ipcRenderer.invoke('downloads-folder-access', false).catch(() => false);
+      if (
+        !allowed &&
+        window.confirm('To use a folder in Downloads, Android has to allow Hoshi to manage files. Allow it on the next screen, then come back.')
+      )
+        allowed = await ipcRenderer.invoke('downloads-folder-access', true).catch(() => false);
+      if (!allowed) {
+        toast("Without that permission, downloads stay in Hoshi's storage.");
+        return;
+      }
+    }
+    setInDownloads(shared);
+    setPlace(shared);
+    await refreshDownloads();
+    onSourcesChange();
+  };
+
   return (
     <Group title="Downloads">
       <CheckboxElement
@@ -519,6 +545,23 @@ export const DownloadsSettings: React.FC<{ onSourcesChange: () => void }> = ({ o
             setWifi(!wifiOnly);
             checkNetwork();
           }}
+        />
+      )}
+      {on && isPhone && (
+        <SelectElement
+          label="Save to"
+          hint={
+            inDownloads
+              ? 'Other apps can open the episodes, and they stay when Hoshi is uninstalled. What you downloaded before stays where it is.'
+              : 'Only Hoshi can open the episodes. Uninstalling Hoshi deletes them.'
+          }
+          keywords="folder path location storage"
+          value={inDownloads ? 1 : 0}
+          options={[
+            { label: "Hoshi's storage", value: 0 },
+            { label: 'Downloads/Hoshi', value: 1 },
+          ]}
+          onChange={(value: number) => pickPlace(value === 1)}
         />
       )}
       {on && !isPhone && (

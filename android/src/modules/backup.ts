@@ -13,7 +13,8 @@ const isExcluded = (key: string) =>
   /token|secret|password|cookie/i.test(key) ||
   key === 'logged' ||
   // what this device is still downloading, and whether it has any
-  ['downloads_queue', 'downloads_any'].includes(key) ||
+  // (nor where they go: another phone hasn't allowed that folder)
+  ['downloads_queue', 'downloads_any', 'downloads_place'].includes(key) ||
   // pairings belong to this device, and hold their keys
   ['sync_devices', 'sync_hosts', 'sync_pc', 'sync_device_id'].includes(key) ||
   (/_cache$/.test(key) && key !== 'provider_match_cache');

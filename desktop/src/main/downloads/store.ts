@@ -260,8 +260,11 @@ export const createDownloads = (host: DownloadsHost) => {
       requests.map(async (request) => {
         const active = running.get(request.id);
         active?.abort.abort();
+        // (the phone cancels in both of its folders at once)
+        const before = leaving.get(request.id);
         const clean = (async () => {
           await active?.ended;
+          await before;
           await remove(partsOf(await folderFor(path.resolve(request.root), request.anime, request.dubbed), request));
         })().catch(() => {});
         leaving.set(request.id, clean);

@@ -1,6 +1,7 @@
 import { registerPlugin } from '@capacitor/core';
 
 import { DownloadItem, DOWNLOADS_EVENT, getDownloadQueue, isOffline, isWaitingForWifi } from '../modules/downloads';
+import { isInDownloads } from '../modules/downloadSettings';
 import { torrentCommand as engine } from './engine';
 
 /**
@@ -15,6 +16,8 @@ interface DownloadServicePlugin {
   show(state: { title: string; text: string; done: number }): Promise<void>;
   hide(): Promise<void>;
   addListener(event: 'network', run: (now: { cellular: boolean }) => void): Promise<{ remove: () => void }>;
+  /** may Hoshi use Downloads/Hoshi? `ask` opens Android's prompt first */
+  folderAccess(options: { ask: boolean }): Promise<{ granted: boolean }>;
   requestPermissions(options: { permissions: string[] }): Promise<unknown>;
 }
 
@@ -107,7 +110,7 @@ const askForNotifications = () => {
 
 const save = async (emit: Emit, request: any) => {
   askForNotifications();
-  await engine('download-start', { request, proxy: (window as any).__hoshiProxyBase ?? '' });
+  await engine('download-start', { request, shared: isInDownloads(), proxy: (window as any).__hoshiProxyBase ?? '' });
   let failures = 0;
   let last = '';
   for (;;) {
@@ -137,6 +140,7 @@ export const downloadHandlers = (emit: Emit): Record<string, (...args: any[]) =>
     engine('download-erase', { id, dubbed, episodes }),
   'downloads-list': () => engine('downloads-list'),
   'downloads-free': () => engine('downloads-free'),
+  'downloads-folder-access': async (ask: boolean) => (await DownloadService.folderAccess({ ask })).granted,
   'download-play': (_root: string, id: number, episode: number, dubbed: boolean) =>
     engine('download-play', { id, episode, dubbed }),
 });

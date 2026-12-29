@@ -13135,12 +13135,12 @@ var require_shebang_command = __commonJS({
       if (!match) {
         return null;
       }
-      const [path9, argument] = match[0].replace(/#! ?/, "").split(" ");
+      const [path9, argument2] = match[0].replace(/#! ?/, "").split(" ");
       const binary = path9.split("/").pop();
       if (binary === "env") {
-        return argument;
+        return argument2;
       }
-      return argument ? `${binary} ${argument}` : binary;
+      return argument2 ? `${binary} ${argument2}` : binary;
     };
   }
 });
@@ -54092,8 +54092,10 @@ var createDownloads = (host) => {
       requests.map(async (request) => {
         const active = running.get(request.id);
         active?.abort.abort();
+        const before = leaving.get(request.id);
         const clean2 = (async () => {
           await active?.ended;
+          await before;
           await remove(partsOf(await folderFor(path7.resolve(request.root), request.anime, request.dubbed), request));
         })().catch(() => {
         });
@@ -54201,7 +54203,10 @@ var createDownloads = (host) => {
 };
 
 // ../../../Hoshi-Android/tools/engine/downloads.ts
-var root = process.argv.find((a) => a.startsWith("--downloads="))?.slice("--downloads=".length) ?? "";
+var argument = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? "";
+var root = argument("downloads");
+var sharedRoot = argument("shared-downloads");
+var roots = [root, sharedRoot].filter(Boolean);
 var proxy = "";
 var isLocal2 = (url) => /^http:\/\/127\.0\.0\.1[:/]/.test(url);
 var viaProxy = (url) => isLocal2(url) || !proxy ? url : proxy + url.replace(/^(https?):\/\//i, (_m, scheme) => `${scheme.toLowerCase()}/`);
@@ -54242,13 +54247,36 @@ var downloads = createDownloads({
   },
   saveCovers: true
 });
+var listAll = async () => {
+  const all = /* @__PURE__ */ new Map();
+  (await Promise.all(roots.map((r2) => downloads.list(r2)))).flat().forEach((anime) => {
+    const key = `${anime.id} ${anime.dubbed}`;
+    const known = all.get(key);
+    if (!known) {
+      all.set(key, anime);
+      return;
+    }
+    known.cover ??= anime.cover;
+    known.media ??= anime.media;
+    known.episodes = [
+      ...known.episodes,
+      ...anime.episodes.filter((e2) => !known.episodes.some((k) => k.episode === e2.episode))
+    ].sort((a, b) => a.episode - b.episode);
+  });
+  return [...all.values()];
+};
 Object.assign(globalThis.hoshiCommands ??= {}, {
   /** returns at once; see download-state */
-  "download-start": ({ request, proxy: base }) => {
+  "download-start": ({ request, shared, proxy: base }) => {
     proxy = base;
     const job = { done: 0, bytes: 0 };
     jobs.set(request.id, job);
-    downloads.start({ ...request, root }).then(
+    const to = shared && sharedRoot || root;
+    const save = async () => {
+      await downloads.cancel(roots.filter((r2) => r2 !== to).map((r2) => ({ ...request, root: r2 })));
+      return downloads.start({ ...request, root: to });
+    };
+    save().then(
       (result) => {
         job.result = result;
       },
@@ -54263,11 +54291,13 @@ Object.assign(globalThis.hoshiCommands ??= {}, {
     return job ?? null;
   },
   "download-pause": ({ id }) => downloads.pause(id),
-  "download-cancel": ({ requests }) => downloads.cancel(requests.map((request) => ({ ...request, root }))),
-  "download-erase": ({ id, dubbed, episodes }) => downloads.erase(root, id, dubbed, episodes),
-  "download-play": ({ id, episode, dubbed }) => downloads.play(root, id, episode, dubbed),
+  "download-cancel": ({ requests }) => downloads.cancel(roots.flatMap((r2) => requests.map((request) => ({ ...request, root: r2 })))),
+  "download-erase": async ({ id, dubbed, episodes }) => {
+    await Promise.all(roots.map((r2) => downloads.erase(r2, id, dubbed, episodes)));
+  },
+  "download-play": async ({ id, episode, dubbed }) => (await Promise.all(roots.map((r2) => downloads.play(r2, id, episode, dubbed)))).find(Boolean) ?? null,
   "downloads-list": async () => Promise.all(
-    (await downloads.list(root)).map(async ({ cover, ...anime }) => ({
+    (await listAll()).map(async ({ cover, ...anime }) => ({
       ...anime,
       ...cover ? { cover: await downloads.share(cover) } : {}
     }))

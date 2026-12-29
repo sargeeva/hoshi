@@ -11,6 +11,7 @@ const ON_KEY = 'experiment_downloads';
 const FOLDER_KEY = 'downloads_folder';
 const QUALITY_KEY = 'downloads_quality';
 const WIFI_KEY = 'downloads_wifi_only';
+const PLACE_KEY = 'downloads_place';
 /** whether anything was in the folder at the last look */
 const ANY_KEY = 'downloads_any';
 
@@ -44,3 +45,7 @@ export const setDownloadQuality = (height: number) => STORE.set(QUALITY_KEY, hei
 /** phone: nothing is downloaded over mobile data */
 export const isWifiOnly = () => STORE.get(WIFI_KEY, true) !== false;
 export const setWifiOnly = (on: boolean) => STORE.set(WIFI_KEY, on);
+
+/** phone: new downloads go to Downloads/Hoshi instead of the app's own storage */
+export const isInDownloads = () => STORE.get(PLACE_KEY, '') === 'downloads';
+export const setInDownloads = (on: boolean) => STORE.set(PLACE_KEY, on ? 'downloads' : 'app');

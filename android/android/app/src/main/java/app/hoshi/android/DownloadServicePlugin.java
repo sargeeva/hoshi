@@ -5,16 +5,24 @@ import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
 import android.util.Log;
 
+import androidx.activity.result.ActivityResult;
 import androidx.annotation.NonNull;
 
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 /**
  * Lets the page (src/android/downloads.ts) keep the app alive while it
@@ -22,7 +30,10 @@ import com.getcapacitor.annotation.Permission;
  */
 @CapacitorPlugin(
     name = "HoshiDownloads",
-    permissions = { @Permission(strings = { "android.permission.POST_NOTIFICATIONS" }, alias = "notifications") }
+    permissions = {
+        @Permission(strings = { "android.permission.POST_NOTIFICATIONS" }, alias = "notifications"),
+        @Permission(strings = { "android.permission.WRITE_EXTERNAL_STORAGE" }, alias = "storage")
+    }
 )
 public class DownloadServicePlugin extends Plugin {
     private ConnectivityManager.NetworkCallback callback;
@@ -76,6 +87,54 @@ public class DownloadServicePlugin extends Plugin {
     public void hide(PluginCall call) {
         getContext().stopService(new Intent(getContext(), DownloadService.class));
         call.resolve();
+    }
+
+    /**
+     * { ask } -> { granted }: may Hoshi use Downloads/Hoshi? Since Android 11 an
+     * app may write there anyway, but after a reinstall it only sees its old
+     * files with "All files access", a switch on a page of Android's settings.
+     */
+    @PluginMethod
+    public void folderAccess(PluginCall call) {
+        if (mayUseFolder() || !Boolean.TRUE.equals(call.getBoolean("ask", false))) {
+            answerAccess(call);
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            requestPermissionForAlias("storage", call, "storageAnswered");
+            return;
+        }
+        Uri hoshi = Uri.parse("package:" + getContext().getPackageName());
+        Intent page = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, hoshi);
+        if (page.resolveActivity(getContext().getPackageManager()) == null) page = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+        try {
+            startActivityForResult(call, page, "accessPageClosed");
+        } catch (Exception error) {
+            call.reject(error.getMessage());
+        }
+    }
+
+    @PermissionCallback
+    private void storageAnswered(PluginCall call) {
+        answerAccess(call);
+    }
+
+    @ActivityCallback
+    private void accessPageClosed(PluginCall call, ActivityResult result) {
+        answerAccess(call);
+    }
+
+    private boolean mayUseFolder() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            ? Environment.isExternalStorageManager()
+            : getPermissionState("storage") == PermissionState.GRANTED;
+    }
+
+    private void answerAccess(PluginCall call) {
+        if (call == null) return;
+        JSObject answer = new JSObject();
+        answer.put("granted", mayUseFolder());
+        call.resolve(answer);
     }
 
     @Override
