@@ -92,13 +92,16 @@ export default class PageApi {
             timeout: 20000,
           });
           const url: string | undefined = data?.sources?.[0]?.url;
-          if (!url) continue;
+          // (some servers answer with something only the site's player can read)
+          if (!url || !/^https?:\/\//i.test(url)) continue;
 
           // the stream's own headers, for its host and its CDN domain
           const headers: Record<string, string> = {};
           Object.entries(data.headers ?? {}).forEach(([k, v]) => {
             if (/^(referer|origin|user-agent)$/i.test(k)) headers[k] = String(v);
           });
+          // none given: the stream wants to be opened from the site
+          if (!Object.keys(headers).length) Object.assign(headers, this.siteHeaders());
           // eslint-disable-next-line no-await-in-loop
           await setStreamHeaders(url, headers);
 

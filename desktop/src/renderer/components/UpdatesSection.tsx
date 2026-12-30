@@ -50,7 +50,7 @@ const UpdatesSection: React.FC = () => {
   ];
   return (
     <Group title="Updates" keywords="update version new changelogs history">
-      <Element label={`Hoshi ${VERSION}`} hint={describe(update)}>
+      <Element label={`Hoshi ${VERSION}`} hint={[describe(update), update.lists].filter(Boolean).join(' ')}>
         <div className="custom-source-actions">
           <button className={found ? 'primary' : ''} disabled={busy} onClick={found ? startUpdate : checkForUpdates}>
             {button ?? 'Check for updates'}
@@ -79,7 +79,7 @@ const UpdatesSection: React.FC = () => {
       )}
       <CheckboxElement
         label="Automatic updates"
-        hint="Looks for a new version when Hoshi starts and every hour. Nothing is installed without asking."
+        hint="Looks for a new version when Hoshi starts and every hour, and keeps source lists added by link up to date. Nothing is installed without asking."
         keywords="look check by itself"
         checked={auto}
         onChange={() => {

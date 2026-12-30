@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { ensureChosenSource } from '../../modules/providers/custom';
 import {
@@ -7,6 +7,7 @@ import {
   AddedList,
   getSourceLists,
   isEmbedKind,
+  LISTS_CHANGED,
   ListedSource,
   removeSourceList,
   setListedSourceOn,
@@ -39,6 +40,12 @@ const SourceListsSection: React.FC<{ hybrid: boolean; onSourcesChange: () => voi
     setLists(getSourceLists());
     onSourcesChange();
   };
+
+  // the check for updates got a newer version of a list
+  useEffect(() => {
+    window.addEventListener(LISTS_CHANGED, refresh);
+    return () => window.removeEventListener(LISTS_CHANGED, refresh);
+  });
 
   /** list: the id of the list it's about; the result shows there */
   const run = async (task: () => Promise<{ error: boolean; text: string }>, list?: string) => {

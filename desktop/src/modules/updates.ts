@@ -3,6 +3,8 @@ import { ipcRenderer } from 'electron';
 import Store from 'electron-store';
 import { useEffect, useState } from 'react';
 
+import { ensureChosenSource } from './providers/custom';
+import { refreshSourceLists } from './providers/sourceLists';
 import { isNewer, UPDATE_REPO } from './updateRepo';
 
 /**
@@ -18,6 +20,8 @@ export interface UpdateState {
   /** downloading: 0-100 */
   percent?: number;
   error?: string;
+  /** what happened to the source lists that have a link */
+  lists?: string;
   /** phone: the APK */
   url?: string;
 }
@@ -66,16 +70,45 @@ const checkOnPhone = async (): Promise<UpdateState> => {
   }
 };
 
+/** the source lists added by link get their latest version too */
+const checkLists = async (): Promise<string | undefined> => {
+  try {
+    const { count, updated, failed } = await refreshSourceLists();
+    if (updated.length) ensureChosenSource();
+    if (!count) return undefined;
+    return [
+      updated.length ? `Source list updated: ${updated.join(', ')}.` : '',
+      failed.length ? `Couldn't reach the source list: ${failed.join(', ')}.` : '',
+      !updated.length && !failed.length ? 'Source lists are up to date.' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  } catch (error) {
+    console.log('Source lists:', error);
+    return undefined;
+  }
+};
+
 let looking = false;
 export const checkForUpdates = async () => {
-  if (looking || ['downloading', 'ready'].includes(state.status)) return state;
+  if (looking) return state;
   looking = true;
+  if (['downloading', 'ready'].includes(state.status)) {
+    // the app's part is done; the lists may still have changed
+    await checkLists();
+    lastCheck = { at: Date.now(), failed: false };
+    looking = false;
+    return state;
+  }
   // one that's already found stays up while looking for a newer one
   const found = state.status === 'available' ? state : null;
   if (!found) setState({ status: 'checking' });
   try {
-    const next: UpdateState = isAndroid ? await checkOnPhone() : await ipcRenderer.invoke('update-check');
-    setState(found && next.status === 'error' ? found : next);
+    const [next, lists]: [UpdateState, string | undefined] = await Promise.all([
+      isAndroid ? checkOnPhone() : ipcRenderer.invoke('update-check'),
+      checkLists(),
+    ]);
+    setState({ ...(found && next.status === 'error' ? found : next), lists });
     lastCheck = { at: Date.now(), failed: next.status === 'error' };
   } catch (error: any) {
     setState(found ?? { status: 'error', error: error?.message ?? String(error) });

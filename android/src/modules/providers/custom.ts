@@ -8,6 +8,7 @@ import {
 } from '../../types/streamTypes';
 
 import { CustomSource, getListedSources, getSourceLists, isEmbedKind } from './sourceLists';
+import { nameSubtitles } from './subtitleNames';
 
 export type { CustomSource } from './sourceLists';
 
@@ -649,7 +650,7 @@ export const embedOrSniffed = async (
     console.log(`${sourceName}: pulled ${result.isM3U8 ? 'HLS' : 'MP4'} stream from the embed`, result.url);
     return {
       sources: [{ url: result.url, isM3U8: result.isM3U8, quality: 'default' }],
-      subtitles: result.subtitles ?? [],
+      subtitles: await nameSubtitles(result.subtitles ?? []),
       headers: {},
       embedFallback: embed,
       embedNoSandbox,
@@ -802,6 +803,42 @@ class CustomSourceAPI {
     return null;
   };
 
+  /**
+   * embed with "apiUrl": the API's servers, in the list's order ({server} in
+   * the link). An answer can hold both: { sub: { sources }, dub: { sources } }
+   */
+  private fromServers = async (
+    values: Record<string, string>,
+    dubbed: boolean,
+    headers: Record<string, string>,
+  ): Promise<UnifiedSources | null> => {
+    const servers = (dubbed ? this.source.servers?.dub : this.source.servers?.sub) ?? [];
+    for (const server of servers) {
+      try {
+        const url = fillTemplate(this.source.apiUrl!, { ...values, server });
+        // eslint-disable-next-line no-await-in-loop
+        const data = await this.request(url);
+        const wanted = data?.sub || data?.dub ? data[dubbed ? 'dub' : 'sub'] : data;
+        const found = normalizeSources(wanted, url);
+        // eslint-disable-next-line no-await-in-loop
+        const playable = found && (await pickPlayable(found, { ...headers, ...(found.headers ?? {}) }));
+        if (playable) {
+          // the subtitle files want the video's headers as well
+          const hosts = new Map(playable.subtitles.map((t) => [new URL(t.url).host, t.url]));
+          // eslint-disable-next-line no-await-in-loop
+          await Promise.all(
+            [...hosts.values()].map((sub) => registerHostHeaders(sub, { ...headers, ...(found.headers ?? {}) })),
+          );
+          console.log(`${this.source.name}: ${server} ${values.dub} stream for episode ${values.episode}`);
+          return toPlayerSources(playable);
+        }
+      } catch (error) {
+        console.log(`${this.source.name} ${server} failed:`, error);
+      }
+    }
+    return null;
+  };
+
   getEpisodeSource = async (
     animeId: string,
     episode: number,
@@ -833,6 +870,13 @@ class CustomSourceAPI {
       if (this.source.kind === 'embed') {
         // e.g. a Referer the player insists on (sent to the player's host)
         if (Object.keys(headers).length) await registerHostHeaders(watchUrl, headers);
+        // a site with an open API as well: its servers know sub from dub
+        // (the page itself would always play sub)
+        if (this.source.apiUrl) {
+          const direct = await this.fromServers(values, dubbed, headers);
+          if (direct || dubbed) return direct;
+        }
+        if (dubbed && this.source.subOnly) return null;
         return embedOrSniffed(this.source.name, watchUrl, !!this.source.embedNoSandbox, headers.Referer);
       }
       // Some APIs answer at once with what's ready and keep

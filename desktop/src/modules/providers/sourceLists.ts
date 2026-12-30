@@ -20,7 +20,7 @@ import Store from 'electron-store';
  *         "headers": { "Referer": "https://example.org/" },
  *         "player": "embedded",       an api whose answer is the site's own player
  *         "noSandbox": true,          embedded players that refuse sandboxed frames
- *         ...                         apiUrl, mediaHosts, servers, embedDubQuery (some readers)
+ *         ...                         apiUrl, mediaHosts, servers, embedDubQuery, subOnly (some readers)
  *       }
  *     ]
  *   }
@@ -35,7 +35,8 @@ const FORMAT_VERSION = 1;
 
 /**
  * api          a JSON API described by URL templates (./custom.ts)
- * embed        the watch URL is a player page
+ * embed        the watch URL is a player page; with "apiUrl" ({server} in it) and
+ *              "servers" those are asked first
  * ajax-site    sites that answer HTML inside JSON (./ajaxSite.ts)
  * html-site    plain pages with MP4 players (./htmlSite.ts)
  * page-api     a page with the show's name for a JSON API (./pageApi.ts)
@@ -57,14 +58,16 @@ export interface CustomSource {
   embedNoSandbox?: boolean;
   /** set automatically once the site has shown a human check */
   needsHumanCheck?: boolean;
-  /** page-api: where its API lives */
+  /** page-api: where its API lives; embed: an API to ask before the page */
   apiUrl?: string;
   /** html-site: video servers that want the site's referrer too */
   mediaHosts?: string[];
-  /** page-api: its servers in the order to try, for sub and dub */
+  /** page-api, embed: its servers in the order to try, for sub and dub */
   servers?: { sub?: string[]; dub?: string[] };
   /** added to the embedded player's link for dub (e.g. "a=1") */
   embedDubQuery?: string;
+  /** embed: the page only ever plays sub */
+  subOnly?: boolean;
 }
 
 export interface ListedSource {
@@ -81,6 +84,7 @@ export interface ListedSource {
   mediaHosts?: string[];
   servers?: { sub?: string[]; dub?: string[] };
   embedDubQuery?: string;
+  subOnly?: boolean;
 }
 
 export interface SourceList {
@@ -136,6 +140,7 @@ const toSource = (s: ListedSource): CustomSource => ({
   mediaHosts: s.mediaHosts,
   servers: s.servers,
   embedDubQuery: s.embedDubQuery,
+  subOnly: s.subOnly === true,
 });
 
 /** every source that's switched on, by flag, in order (the first list wins a tie) */
@@ -222,12 +227,22 @@ export interface AddedList {
   skipped: string[];
 }
 
-/** adds a list, or replaces the one it's a new version of */
-const addList = (data: any, link: string | null, fallbackName: string): AddedList => {
+/**
+ * adds a list, or replaces the one it's a new version of
+ * (refresh: only replaces, and only when something in it changed)
+ */
+const addList = (data: any, link: string | null, fallbackName: string, refresh = false): AddedList => {
   const { name, sources, skipped } = parseList(data, fallbackName);
+  if (refresh) forgetSourceLists();
   const lists = [...getSourceLists()];
   const index = lists.findIndex((l) => (link ? l.link === link : !l.link && l.name === name));
   const previous = lists[index];
+  if (refresh) {
+    const same =
+      previous && previous.name === name && JSON.stringify(previous.sources) === JSON.stringify(sources);
+    // (gone: it was removed while the new one was downloading)
+    if (!previous || same) return { name, count: sources.length, skipped };
+  }
   const list: SourceList = {
     id: previous?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name,
@@ -264,7 +279,7 @@ export const listUrls = (link: string): string[] => {
   throw new Error('Use a link to the list (https://…), or gh:user/repo.');
 };
 
-export const addSourceListFromLink = async (link: string): Promise<AddedList> => {
+export const addSourceListFromLink = async (link: string, refresh = false): Promise<AddedList> => {
   let failure: any = null;
   for (const url of listUrls(link)) {
     let data: any;
@@ -275,7 +290,7 @@ export const addSourceListFromLink = async (link: string): Promise<AddedList> =>
       failure = failure ?? error;
       continue;
     }
-    return addList(data, link.trim(), new URL(url).hostname);
+    return addList(data, link.trim(), new URL(url).hostname, refresh);
   }
   throw new Error(
     failure?.response?.status === 404
@@ -299,6 +314,32 @@ export const updateSourceLists = async () => {
     }
   }
   return failed;
+};
+
+export const LISTS_CHANGED = 'source-lists-changed';
+
+/**
+ * with every check for updates: quietly gets the latest version of the lists
+ * that have a link. One that can't be reached stays as it is.
+ */
+export const refreshSourceLists = async () => {
+  const links = getSourceLists().filter((l) => l.link);
+  const version = (id: string) => getSourceLists().find((l) => l.id === id)?.updatedAt;
+  const results = await Promise.all(
+    links.map(async (list) => {
+      try {
+        await addSourceListFromLink(list.link!, true);
+        const now = version(list.id);
+        return now !== undefined && now !== list.updatedAt ? 'updated' : 'same';
+      } catch (error) {
+        console.log(`Source list ${list.name}:`, error);
+        return 'failed';
+      }
+    }),
+  );
+  const names = (result: string) => links.filter((_, i) => results[i] === result).map((l) => l.name);
+  if (names('updated').length) window.dispatchEvent(new Event(LISTS_CHANGED));
+  return { count: links.length, updated: names('updated'), failed: names('failed') };
 };
 
 export const removeSourceList = (id: string) => saveSourceLists(getSourceLists().filter((l) => l.id !== id));
